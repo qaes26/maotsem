@@ -69,8 +69,8 @@ const useSocketStore = create((set, get) => ({
         }));
       });
 
-      socket.on('game-started', () => {
-        window.location.href = '/game';
+      socket.on('game-started', (data) => {
+        window.location.href = data?.route || '/game';
       });
 
       set({ socket });
@@ -142,8 +142,8 @@ const useSocketStore = create((set, get) => ({
         .on('broadcast', { event: 'chat-message' }, ({ payload }) => {
           set((state) => ({ messages: [...state.messages, payload] }));
         })
-        .on('broadcast', { event: 'game-started' }, () => {
-          window.location.href = '/game';
+        .on('broadcast', { event: 'game-started' }, ({ payload }) => {
+          window.location.href = payload?.route || '/game';
         })
         .subscribe((status) => {
           if (status === 'SUBSCRIBED' && user) {
@@ -192,16 +192,16 @@ const useSocketStore = create((set, get) => ({
     }
   },
 
-  startGame: (code) => {
+  startGame: (code, route = '/game') => {
     const { socket, supabaseChannel } = get();
     if (socket?.connected) {
-      socket.emit('start-game', { code });
+      socket.emit('start-game', { code, route });
     }
     if (supabaseChannel) {
       supabaseChannel.send({
         type: 'broadcast',
         event: 'game-started',
-        payload: { code },
+        payload: { code, route },
       });
     }
   },

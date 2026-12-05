@@ -93,9 +93,16 @@ export default function GameBoardPage() {
     }
   }, [selectedCategories]);
 
-  // Build the 6x3 grid
+  // Build the 6x6 grid (36 questions total = 18 per team across 6 categories)
   const buildBoard = (allQuestions, categories, remoteCats = []) => {
-    const pointValues = [200, 400, 600];
+    const slotDefs = [
+      { points: 200, owner: 'teamA' },
+      { points: 400, owner: 'teamA' },
+      { points: 600, owner: 'teamA' },
+      { points: 200, owner: 'teamB' },
+      { points: 400, owner: 'teamB' },
+      { points: 600, owner: 'teamB' },
+    ];
     const grid = categories.map((catId, cIdx) => {
       const catQuestions = allQuestions.filter(
         (q) => q.category === catId || q.subcategory === catId
@@ -114,7 +121,7 @@ export default function GameBoardPage() {
 
       const usedIdsInCol = new Set();
 
-      const questions = pointValues.map((points, qIdx) => {
+      const questions = slotDefs.map(({ points, owner }, qIdx) => {
         const slotId = `${cIdx}-${qIdx}`;
 
         let match = catQuestions.find((q) => q.points === points && !usedIdsInCol.has(q.id));
@@ -139,6 +146,7 @@ export default function GameBoardPage() {
             ...match,
             slotId,
             points,
+            owner,
             catImage,
             catIcon,
             catDisplayName: catName,
@@ -153,6 +161,8 @@ export default function GameBoardPage() {
         return {
           id: `${catId}_${cIdx}_${qIdx}_${points}`,
           slotId,
+          points,
+          owner,
           catImage,
           catIcon,
           catDisplayName: catName,
@@ -163,7 +173,6 @@ export default function GameBoardPage() {
           options: ['الإجابة النموذجية'],
           correctAnswer: 0,
           correctAnswerText: 'الإجابة النموذجية للسؤال',
-          points,
           explanation: 'إجابة السؤال الصحيحة والمعتمدة.',
         };
       });
@@ -195,7 +204,7 @@ export default function GameBoardPage() {
       boardQuestions.forEach((col, cIdx) => {
         col.questions.forEach((q, qIdx) => {
           const slotId = q.slotId || `${cIdx}-${qIdx}`;
-          if (!answeredSlots.has(slotId)) {
+          if (!answeredSlots.has(slotId) && q.owner === 'teamB') {
             availableMoves.push({ q, cIdx, qIdx });
           }
         });
@@ -238,6 +247,7 @@ export default function GameBoardPage() {
   const handleSelectQuestion = (q, cIdx, qIdx) => {
     const slotId = q.slotId || `${cIdx}-${qIdx}`;
     if (answeredSlots.has(slotId) || activeQuestion) return;
+    if (q.owner && q.owner !== currentTurn) return;
 
     setActiveQuestion(q);
     setActiveQuestionCoords({ cIdx, qIdx });
@@ -292,6 +302,7 @@ export default function GameBoardPage() {
           setActiveQuestion({
             ...newQ,
             slotId: activeQuestion.slotId,
+            owner: activeQuestion.owner,
             catImage: activeQuestion.catImage,
             catIcon: activeQuestion.catIcon,
             catDisplayName: activeQuestion.catDisplayName,
@@ -350,7 +361,7 @@ export default function GameBoardPage() {
       const next = new Set(prev);
       next.add(slotId);
 
-      if (next.size >= 18) {
+      if (next.size >= 36) {
         setTimeout(() => {
           setIsGameOver(true);
           sound.playFanfare();
@@ -436,8 +447,8 @@ export default function GameBoardPage() {
               : { scale: 1, borderColor: 'rgba(255,255,255,0.1)' }
           }
           className={`p-5 rounded-3xl glass-card border-2 transition-all relative overflow-hidden ${currentTurn === 'teamA'
-              ? 'bg-gradient-to-r from-[var(--color-accent)]/20 via-yellow-600/10 to-transparent shadow-xl shadow-[var(--color-accent)]/20'
-              : 'bg-white/5'
+            ? 'bg-gradient-to-r from-[var(--color-accent)]/20 via-yellow-600/10 to-transparent shadow-xl shadow-[var(--color-accent)]/20'
+            : 'bg-white/5'
             }`}
         >
           <div className="flex items-center justify-between">
@@ -479,12 +490,12 @@ export default function GameBoardPage() {
                     onClick={() => handleUseLifeline(lf.id)}
                     title={`${lf.label} ${isUsed ? '(مستخدمة)' : ''}`}
                     className={`px-2.5 h-8 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${isActiveInTurn
-                        ? 'bg-[var(--color-accent)] text-black ring-2 ring-white animate-pulse'
-                        : isUsed
-                          ? 'bg-white/5 opacity-30 text-white/30 cursor-not-allowed line-through'
-                          : currentTurn === 'teamA' && activeQuestion && !isAnswerRevealed
-                            ? 'bg-white/10 hover:bg-[var(--color-accent)] hover:text-black text-white hover:scale-105 shadow-md'
-                            : 'bg-white/5 text-white/50'
+                      ? 'bg-[var(--color-accent)] text-black ring-2 ring-white animate-pulse'
+                      : isUsed
+                        ? 'bg-white/5 opacity-30 text-white/30 cursor-not-allowed line-through'
+                        : currentTurn === 'teamA' && activeQuestion && !isAnswerRevealed
+                          ? 'bg-white/10 hover:bg-[var(--color-accent)] hover:text-black text-white hover:scale-105 shadow-md'
+                          : 'bg-white/5 text-white/50'
                       }`}
                   >
                     <span>{lf.icon}</span>
@@ -504,8 +515,8 @@ export default function GameBoardPage() {
               : { scale: 1, borderColor: 'rgba(255,255,255,0.1)' }
           }
           className={`p-5 rounded-3xl glass-card border-2 transition-all relative overflow-hidden ${currentTurn === 'teamB'
-              ? 'bg-gradient-to-r from-cyan-600/20 via-blue-600/10 to-transparent shadow-xl shadow-cyan-500/20'
-              : 'bg-white/5'
+            ? 'bg-gradient-to-r from-cyan-600/20 via-blue-600/10 to-transparent shadow-xl shadow-cyan-500/20'
+            : 'bg-white/5'
             }`}
         >
           <div className="flex items-center justify-between">
@@ -547,12 +558,12 @@ export default function GameBoardPage() {
                     onClick={() => handleUseLifeline(lf.id)}
                     title={`${lf.label} ${isUsed ? '(مستخدمة)' : ''}`}
                     className={`px-2.5 h-8 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${isActiveInTurn
-                        ? 'bg-cyan-400 text-black ring-2 ring-white animate-pulse'
-                        : isUsed
-                          ? 'bg-white/5 opacity-30 text-white/30 cursor-not-allowed line-through'
-                          : currentTurn === 'teamB' && activeQuestion && !isAnswerRevealed
-                            ? 'bg-white/10 hover:bg-cyan-400 hover:text-black text-white hover:scale-105 shadow-md'
-                            : 'bg-white/5 text-white/50'
+                      ? 'bg-cyan-400 text-black ring-2 ring-white animate-pulse'
+                      : isUsed
+                        ? 'bg-white/5 opacity-30 text-white/30 cursor-not-allowed line-through'
+                        : currentTurn === 'teamB' && activeQuestion && !isAnswerRevealed
+                          ? 'bg-white/10 hover:bg-cyan-400 hover:text-black text-white hover:scale-105 shadow-md'
+                          : 'bg-white/5 text-white/50'
                       }`}
                   >
                     <span>{lf.icon}</span>
@@ -565,57 +576,119 @@ export default function GameBoardPage() {
         </motion.div>
       </div>
 
-      {/* The Main 6-Category Grid Board */}
-      <div className="glass-card p-4 sm:p-6 rounded-3xl border border-white/10 shadow-2xl">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {boardQuestions.map((col, cIdx) => (
-            <div key={col.id || cIdx} className="space-y-3">
-              {/* Category Header Card with Real Image Clearly Visible */}
-              <div className="rounded-2xl border border-white/15 text-center flex flex-col justify-end min-h-[128px] shadow-lg relative overflow-hidden group">
-                <img
-                  src={col.image || FALLBACK_CATEGORY_IMAGE}
-                  alt={col.name}
-                  loading="lazy"
-                  onError={(e) => { e.currentTarget.src = FALLBACK_CATEGORY_IMAGE; }}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent" />
-                <div className="relative z-10 p-3">
-                  <span className="text-lg block mb-0.5 drop-shadow">{col.icon || '🎯'}</span>
-                  <span className="text-xs sm:text-sm font-black text-white leading-tight line-clamp-2 drop-shadow-md">
-                    {col.name}
-                  </span>
+      {/* The Main 6-Category 36-Question Grid Board (18 Questions Per Team) */}
+      <div className="glass-card p-4 sm:p-6 rounded-3xl border border-white/10 shadow-2xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 text-xs font-bold">
+          <div className="flex items-center gap-2 text-white">
+            <span className="px-3 py-1 rounded-full bg-[var(--color-accent)]/20 text-[var(--color-accent)] border border-[var(--color-accent)]/30">
+              📊 لوحة الـ 36 سؤالاً ({answeredSlots.size} / 36)
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              {teamNames.teamA}: {[...answeredSlots].filter((s) => Number(s.split('-')[1]) < 3).length} / 18 سؤال
+            </span>
+            <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              {teamNames.teamB}: {[...answeredSlots].filter((s) => Number(s.split('-')[1]) >= 3).length} / 18 سؤال
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+          {boardQuestions.map((col, cIdx) => {
+            const teamAQs = col.questions.slice(0, 3);
+            const teamBQs = col.questions.slice(3, 6);
+
+            const renderSlotBtn = (q, localIdx, actualIdx, side) => {
+              const slotId = q.slotId || `${cIdx}-${actualIdx}`;
+              const isAnswered = answeredSlots.has(slotId);
+              const isCurrentActive = activeQuestion?.slotId === slotId;
+              const isOwnerTurn = !q.owner || q.owner === currentTurn;
+              const disabled =
+                isAnswered ||
+                !!activeQuestion ||
+                !isOwnerTurn ||
+                (currentTurn === 'teamB' && gameMode === 'ai');
+
+              const activeColors =
+                side === 'teamA'
+                  ? 'bg-gradient-to-b from-amber-500/20 to-[var(--color-surface-dark)] hover:from-amber-500/35 text-amber-300 border border-amber-400/45 hover:border-amber-300'
+                  : 'bg-gradient-to-b from-cyan-500/20 to-[var(--color-surface-dark)] hover:from-cyan-500/35 text-cyan-300 border border-cyan-400/45 hover:border-cyan-300';
+
+              return (
+                <motion.button
+                  key={slotId}
+                  whileHover={!disabled ? { scale: 1.04 } : {}}
+                  whileTap={!disabled ? { scale: 0.96 } : {}}
+                  disabled={disabled}
+                  onClick={() => handleSelectQuestion(q, cIdx, actualIdx)}
+                  title={!isOwnerTurn && !isAnswered ? `مخصص لدور ${side === 'teamA' ? teamNames.teamA : teamNames.teamB}` : ''}
+                  className={`w-full py-3 sm:py-3.5 rounded-xl font-black text-sm sm:text-base font-mono tracking-wider transition-all duration-300 shadow-md ${
+                    isAnswered
+                      ? 'bg-white/5 text-white/20 border border-white/5 cursor-not-allowed line-through'
+                      : isCurrentActive
+                        ? 'bg-[var(--color-accent)] text-[var(--color-primary)] ring-4 ring-[var(--color-accent)]/50 scale-105'
+                        : !isOwnerTurn
+                          ? 'bg-white/5 text-white/30 border border-white/10 opacity-45 cursor-not-allowed'
+                          : activeColors
+                  }`}
+                >
+                  {isAnswered ? '✓' : q.points}
+                </motion.button>
+              );
+            };
+
+            return (
+              <div key={col.id || cIdx} className="space-y-2.5 bg-white/[0.02] p-2.5 rounded-3xl border border-white/10">
+                {/* Category Header Card with Real Image Clearly Visible */}
+                <div className="rounded-2xl border border-white/15 text-center flex flex-col justify-end min-h-[118px] shadow-lg relative overflow-hidden group">
+                  <img
+                    src={col.image || FALLBACK_CATEGORY_IMAGE}
+                    alt={col.name}
+                    loading="lazy"
+                    onError={(e) => { e.currentTarget.src = FALLBACK_CATEGORY_IMAGE; }}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent" />
+                  <div className="relative z-10 p-2.5">
+                    <span className="text-lg block mb-0.5 drop-shadow">{col.icon || '🎯'}</span>
+                    <span className="text-xs font-black text-white leading-tight line-clamp-2 drop-shadow-md">
+                      {col.name}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2 Sub-columns per category: Team A (3 questions) & Team B (3 questions) = 6 questions/category = 36 total */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div className="space-y-1.5">
+                    <div
+                      className={`text-[10px] font-black text-center truncate px-1 py-0.5 rounded-md ${
+                        currentTurn === 'teamA'
+                          ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40'
+                          : 'text-amber-300/50 bg-white/5'
+                      }`}
+                    >
+                      أ: {teamNames.teamA}
+                    </div>
+                    {teamAQs.map((q, lIdx) => renderSlotBtn(q, lIdx, lIdx, 'teamA'))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div
+                      className={`text-[10px] font-black text-center truncate px-1 py-0.5 rounded-md ${
+                        currentTurn === 'teamB'
+                          ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/40'
+                          : 'text-cyan-300/50 bg-white/5'
+                      }`}
+                    >
+                      ب: {teamNames.teamB}
+                    </div>
+                    {teamBQs.map((q, lIdx) => renderSlotBtn(q, lIdx, lIdx + 3, 'teamB'))}
+                  </div>
                 </div>
               </div>
-
-              {/* Point Buttons (200, 400, 600) */}
-              <div className="space-y-2">
-                {col.questions.map((q, qIdx) => {
-                  const slotId = q.slotId || `${cIdx}-${qIdx}`;
-                  const isAnswered = answeredSlots.has(slotId);
-                  const isCurrentActive = activeQuestion?.slotId === slotId;
-
-                  return (
-                    <motion.button
-                      key={slotId}
-                      whileHover={!isAnswered ? { scale: 1.04 } : {}}
-                      whileTap={!isAnswered ? { scale: 0.96 } : {}}
-                      disabled={isAnswered || !!activeQuestion || (currentTurn === 'teamB' && gameMode === 'ai')}
-                      onClick={() => handleSelectQuestion(q, cIdx, qIdx)}
-                      className={`w-full py-4 sm:py-5 rounded-2xl font-black text-base sm:text-xl font-mono tracking-wider transition-all duration-300 shadow-lg ${isAnswered
-                          ? 'bg-white/5 text-white/20 border border-white/5 cursor-not-allowed line-through'
-                          : isCurrentActive
-                            ? 'bg-[var(--color-accent)] text-[var(--color-primary)] ring-4 ring-[var(--color-accent)]/50 scale-105'
-                            : 'bg-gradient-to-b from-[var(--color-surface)] to-[var(--color-surface-dark)] hover:from-[var(--color-accent)]/20 hover:to-[var(--color-surface)] text-[var(--color-accent)] border border-[var(--color-accent)]/30 hover:border-[var(--color-accent)] shadow-[var(--color-accent)]/10'
-                        }`}
-                    >
-                      {isAnswered ? '✓' : q.points}
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -712,8 +785,8 @@ export default function GameBoardPage() {
               {bombResult && (
                 <div
                   className={`p-3 rounded-2xl text-center text-xs font-black flex items-center justify-center gap-2 ${bombResult.outcome === 'bonus'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'bg-red-500/20 text-red-400 border border-red-500/40'
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                    : 'bg-red-500/20 text-red-400 border border-red-500/40'
                     }`}
                 >
                   <FaBomb />

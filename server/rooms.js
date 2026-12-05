@@ -175,7 +175,7 @@ export function setupRoomSockets(io) {
     });
 
     // Start game
-    socket.on('start-game', ({ code }) => {
+    socket.on('start-game', ({ code, route }) => {
       const roomCode = code?.toUpperCase();
       const room = rooms.get(roomCode);
       if (!room) return;
@@ -186,8 +186,9 @@ export function setupRoomSockets(io) {
       }
 
       room.status = 'playing';
+      room.route = route || '/game';
       rooms.set(roomCode, room);
-      io.to(roomCode).emit('game-started', room);
+      io.to(roomCode).emit('game-started', { ...room, route: room.route });
       io.to(roomCode).emit('room-update', room);
     });
 

@@ -18,6 +18,7 @@ import {
   FaTheaterMasks,
 } from 'react-icons/fa';
 import useAuthStore from '../stores/authStore';
+import useAdminStore from '../stores/adminStore';
 import useGameStore from '../stores/gameStore';
 import useThemeStore from '../stores/themeStore';
 import sound from '../utils/soundEffects';
@@ -26,11 +27,12 @@ import LoginPage from './LoginPage';
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
+  const isAdmin = useAdminStore((s) => s.isAdmin);
   const setGameMode = useGameStore((s) => s.setGameMode);
   const theme = useThemeStore((s) => s.theme);
 
-  // If not logged in, show the login screen before anything inside the game
-  if (!isAuthenticated) {
+  // If not logged in (player or admin preview), show login screen before anything inside the game
+  if (!isAuthenticated && !isAdmin) {
     return <LoginPage />;
   }
 

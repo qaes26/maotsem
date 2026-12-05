@@ -168,34 +168,40 @@ export function generateArabicRootQuestion() {
   };
 }
 
-// Round builder that ensures fresh shuffled questions
+// Round builder that ensures fresh shuffled questions (36 questions = 6 categories x 6 questions: 18 per team)
 export function generateFreshRound(baseQuestions, selectedCategoryIds) {
-  const pointValues = [200, 400, 600];
+  const pointValues = [200, 400, 600, 200, 400, 600];
   const grid = [];
 
   for (const catId of selectedCategoryIds) {
     const matching = baseQuestions.filter((q) => q.category === catId || q.subcategory === catId);
     const catName = matching[0]?.subcategoryName || matching[0]?.categoryName || catId;
+    const usedIds = new Set();
 
     const columnQuestions = [];
-    for (const pv of pointValues) {
-      let qList = matching.filter((q) => q.points === pv);
+    for (let i = 0; i < pointValues.length; i++) {
+      const pv = pointValues[i];
+      const owner = i < 3 ? 'teamA' : 'teamB';
+      let qList = matching.filter((q) => q.points === pv && !usedIds.has(q.id));
+      if (qList.length === 0) qList = matching.filter((q) => !usedIds.has(q.id));
       if (qList.length === 0) qList = matching;
 
       if (qList.length > 0) {
         const picked = qList[Math.floor(Math.random() * qList.length)];
-        columnQuestions.push({ ...picked, points: pv });
-      } else if (catId === 'math') {
-        columnQuestions.push(generateMathQuestion());
-      } else if (catId === 'arabic') {
-        columnQuestions.push(generateArabicRootQuestion());
+        usedIds.add(picked.id);
+        columnQuestions.push({ ...picked, points: pv, owner });
+      } else if (catId === 'math' || catId === 'mental-math' || catId === 'puzzles') {
+        columnQuestions.push({ ...generateMathQuestion(), points: pv, owner });
+      } else if (catId === 'arabic' || catId === 'roots' || catId === 'plurals' || catId === 'vocabulary') {
+        columnQuestions.push({ ...generateArabicRootQuestion(), points: pv, owner });
       } else {
         columnQuestions.push({
-          id: `fallback-${catId}-${pv}-${Date.now()}`,
+          id: `fallback-${catId}-${pv}-${owner}-${Date.now()}-${i}`,
           question: `سؤال تحدي متجدد في ${catName} بقيمة ${pv} نقطة`,
-          options: ['خيار 1', 'خيار 2', 'خيار 3', 'خيار 4'],
+          options: ['الإجابة النموذجية'],
           correctAnswer: 0,
           points: pv,
+          owner,
           mediaType: 'image',
           mediaUrl: GEN_PUZZLE_IMG,
           image: GEN_PUZZLE_IMG,

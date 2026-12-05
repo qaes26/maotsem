@@ -9,7 +9,7 @@ import {
   getCharadesCards,
 } from './data/questions.js';
 import { generateFreshRound } from './data/questionGenerator.js';
-import { getStoredCustomQuestions } from './admin.js';
+import { getStoredCustomQuestions, getStoredOtherGames } from './admin.js';
 import db from './db.js';
 
 const router = Router();
@@ -24,8 +24,13 @@ router.get('/theme', async (req, res) => {
   }
 });
 
-// GET /api/game/categories - list of all available categories
+// GET /api/game/categories - list of all available categories (including dedicated stories section)
 router.get('/categories', async (req, res) => {
+  const storyCats = [
+    { id: 'player-story', name: 'قصة لاعب', icon: '🏃‍♂️', sectionId: 'stories', sectionName: 'فقرة القصص', questionCount: 6, subcategories: [] },
+    { id: 'quran-story', name: 'قصة من القرآن', icon: '🕌', sectionId: 'stories', sectionName: 'فقرة القصص', questionCount: 8, subcategories: [] },
+  ];
+
   // Try Supabase first
   const supaCategories = await db.getCategories();
   if (supaCategories && supaCategories.length > 0) {
@@ -36,6 +41,10 @@ router.get('/categories', async (req, res) => {
       questionCount: 0,
       subcategories: [],
     }));
+    const existingIds = new Set(categories.map((c) => c.id));
+    for (const sc of storyCats) {
+      if (!existingIds.has(sc.id)) categories.push(sc);
+    }
     return res.json({ success: true, categories, source: 'supabase' });
   }
 
@@ -52,6 +61,7 @@ router.get('/categories', async (req, res) => {
       else if (q.category === 'girls') icon = '💄';
       else if (q.category === 'math') icon = '🔢';
       else if (q.category === 'arabic') icon = '📖';
+      else if (q.category === 'stories') icon = '📜';
 
       catMap.set(q.category, {
         id: q.category,
@@ -83,6 +93,7 @@ const FALLBACK_IMG_BY_CAT = {
   girls: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=600&q=80',
   math: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=600&q=80',
   arabic: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=600&q=80',
+  stories: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg/960px-The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg',
 };
 
 const DEFAULT_LINEUP_IMAGE =
@@ -179,13 +190,14 @@ router.get('/mafia-roles', (req, res) => {
   res.json({ success: true, roles: getMafiaRoles() });
 });
 
-// GET /api/game/auctions - get diverse auction challenges (merge Supabase + local)
+// GET /api/game/auctions - get diverse auction challenges (merge local + admin custom + Supabase)
 router.get('/auctions', async (req, res) => {
   const supaAuctions = await db.getAuctions().catch(() => null);
   const localAuctions = getAuctionChallenges();
+  const customOther = getStoredOtherGames();
   const byId = new Map();
   const titleToId = new Map();
-  for (const a of localAuctions) {
+  for (const a of [...(customOther.auctions || []), ...localAuctions]) {
     byId.set(a.id, a);
     if (a.title) titleToId.set(normText(a.title), a.id);
   }
@@ -206,20 +218,38 @@ router.get('/auctions', async (req, res) => {
 
 // GET /api/game/sketches - get interactive goal sketches
 router.get('/sketches', async (req, res) => {
-  const supaSketches = await db.getSketches();
-  res.json({ success: true, sketches: supaSketches || getGoalSketches() });
+  const supaSketches = await db.getSketches().catch(() => null);
+  const customOther = getStoredOtherGames();
+  const base = getGoalSketches();
+  const byId = new Map();
+  for (const s of [...(customOther.sketches || []), ...base, ...(Array.isArray(supaSketches) ? supaSketches : [])]) {
+    if (s?.id) byId.set(s.id, s);
+  }
+  res.json({ success: true, sketches: Array.from(byId.values()) });
 });
 
 // GET /api/game/commentary - get commentary quotes and clues
 router.get('/commentary', async (req, res) => {
-  const supaCommentary = await db.getCommentary();
-  res.json({ success: true, commentary: supaCommentary || getCommentaryClues() });
+  const supaCommentary = await db.getCommentary().catch(() => null);
+  const customOther = getStoredOtherGames();
+  const base = getCommentaryClues();
+  const byId = new Map();
+  for (const c of [...(customOther.commentary || []), ...base, ...(Array.isArray(supaCommentary) ? supaCommentary : [])]) {
+    if (c?.id) byId.set(c.id, c);
+  }
+  res.json({ success: true, commentary: Array.from(byId.values()) });
 });
 
 // GET /api/game/charades - get charades / acting cards
 router.get('/charades', async (req, res) => {
-  const supaCharades = await db.getCharades();
-  res.json({ success: true, cards: supaCharades || getCharadesCards() });
+  const supaCharades = await db.getCharades().catch(() => null);
+  const customOther = getStoredOtherGames();
+  const base = getCharadesCards();
+  const byId = new Map();
+  for (const ch of [...(customOther.charades || []), ...base, ...(Array.isArray(supaCharades) ? supaCharades : [])]) {
+    if (ch?.id) byId.set(ch.id, ch);
+  }
+  res.json({ success: true, cards: Array.from(byId.values()) });
 });
 
 // GET /api/game/leaderboard

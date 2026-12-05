@@ -3,6 +3,7 @@
 
 import { generateMathQuestion, generateArabicRootQuestion } from './questionGenerator.js';
 import { getAll70Lineups } from './lineups70.js';
+import { getExtraQuestions36 } from './extraQuestions36.js';
 
 const IMG = {
   oldTrafford: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/2023_07_31_arne_mueseler_00060-Verbessert-RR_%2853106651455%29.jpg/960px-2023_07_31_arne_mueseler_00060-Verbessert-RR_%2853106651455%29.jpg',
@@ -51,6 +52,11 @@ const IMG = {
   pen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Fountain_pen_writing_%28literacy%29.jpg/960px-Fountain_pen_writing_%28literacy%29.jpg',
   globe: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/The_Great_Globe%2C_Guyot_Hall%2C_Princeton_University.jpg/960px-The_Great_Globe%2C_Guyot_Hall%2C_Princeton_University.jpg',
   soccerBall: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=600&q=80',
+  salah: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_%28cropped%29.jpg/960px-Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_%28cropped%29.jpg',
+  modric: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Luka_Modric_Croatia_v_Portugal_2_July_2026-055.jpg/960px-Luka_Modric_Croatia_v_Portugal_2_July_2026-055.jpg',
+  zidane: 'https://upload.wikimedia.org/wikipedia/commons/f/f3/Zinedine_Zidane_by_Tasnim_03.jpg',
+  kaaba: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg/960px-The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg',
+  domeOfRock: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jerusalem_DomeoftheRock_J65_%28cropped%29.JPG/960px-Jerusalem_DomeoftheRock_J65_%28cropped%29.JPG',
 };
 
 const QUESTION_MEDIA_BY_ID = {
@@ -1283,7 +1289,9 @@ export function getQuestions() {
     }
   ];
 
-  return baseQuestions.map((q) => {
+  const allBase = [...baseQuestions, ...getExtraQuestions36(IMG)];
+
+  return allBase.map((q) => {
     const imgUrl = q.mediaUrl || q.image || QUESTION_MEDIA_BY_ID[q.id] || IMG.globe;
     return {
       ...q,

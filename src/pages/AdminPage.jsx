@@ -19,6 +19,8 @@ import {
   normalizeTheme,
 } from '../stores/themeStore';
 import { ALL_AVAILABLE_CATEGORIES, FALLBACK_CATEGORY_IMAGE } from './GameSetupPage';
+import gameApi from '../services/gameApi';
+import useThemeStore from '../stores/themeStore';
 
 /* ════════════════════════════════════════════════════
    Constants & Helpers
@@ -27,6 +29,7 @@ const TABS = [
   { id: 'theme', label: 'أستوديو التصميم والبناء', icon: FaPalette, emoji: '🎨' },
   { id: 'categories', label: 'الأقسام والفئات', icon: FiFolder, emoji: '📁' },
   { id: 'questions', label: 'بنك الأسئلة', icon: FiHelpCircle, emoji: '❓' },
+  { id: 'other-games', label: 'الألعاب الأخرى', icon: FiGrid, emoji: '🎮' },
   { id: 'settings', label: 'إعدادات اللعب', icon: FiSettings, emoji: '⚙️' },
   { id: 'monitor', label: 'المستخدمون والغرف', icon: FiUsers, emoji: '👥' },
 ];
@@ -1609,6 +1612,432 @@ function SettingsTab() {
 }
 
 /* ════════════════════════════════════════════════════
+   TAB 4.5: OTHER GAME MODES MANAGER & DIRECT LAUNCHER
+   ════════════════════════════════════════════════════ */
+function OtherGamesTab() {
+  const navigate = useNavigate();
+  const { adminToken } = useAdminStore();
+  const { theme, updateTheme } = useThemeStore();
+
+  const [subTab, setSubTab] = useState('auctions'); // 'auctions' | 'charades' | 'commentary' | 'lineups'
+  const [auctions, setAuctions] = useState([]);
+  const [charades, setCharades] = useState([]);
+  const [sketches, setSketches] = useState([]);
+  const [commentaries, setCommentaries] = useState([]);
+  const [lineupsCount, setLineupsCount] = useState(0);
+  const [customStore, setCustomStore] = useState({ auctions: [], charades: [], commentary: [], sketches: [] });
+  const [saving, setSaving] = useState(false);
+
+  // Forms for adding new challenges to other games
+  const [aucForm, setAucForm] = useState({
+    title: '',
+    description: '',
+    hint: '',
+    image: FALLBACK_CATEGORY_IMAGE,
+    startingBid: 3,
+    pointsReward: 500,
+    validAnswersText: '',
+  });
+  const [charForm, setCharForm] = useState({
+    name: '',
+    category: 'شخصيات',
+    emoji: '🎭',
+    tabooText: '',
+    hint: '',
+  });
+  const [commForm, setCommForm] = useState({
+    commentator: 'عصام الشوالي',
+    quote: '',
+    clue: '',
+    question: '',
+    answerCorrect: '',
+    wrong1: '',
+    wrong2: '',
+    wrong3: '',
+    points: 400,
+  });
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [a, ch, sk, co, li] = await Promise.all([
+        gameApi.getAuctions(),
+        gameApi.getCharades(),
+        gameApi.getSketches(),
+        gameApi.getCommentary(),
+        gameApi.getLineups(),
+      ]);
+      setAuctions(a || []);
+      setCharades(ch || []);
+      setSketches(sk || []);
+      setCommentaries(co || []);
+      setLineupsCount((li || []).length);
+    } catch {}
+
+    try {
+      const res = await fetch('/api/admin/other-games', {
+        headers: { Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.custom) setCustomStore(data.custom);
+      }
+    } catch {}
+  }, [adminToken]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const hiddenModes = theme?.hiddenModes || [];
+  const customTitles = theme?.customModeTitles || {};
+
+  const ALL_MODES_CARDS = [
+    { id: 'six-categories', title: customTitles['six-categories'] || 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', route: '/game', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
+    { id: 'auction', title: customTitles['auction'] || 'المزاد الكبير', icon: '🔨', route: '/auction', desc: `${auctions.length} تحدي مزاد بصور حقيقية` },
+    { id: 'lineup', title: customTitles['lineup'] || 'تحدي تشكيلة', icon: '⚽', route: '/lineup', desc: `${lineupsCount || 70} تشكيلة تاريخية بصور حقيقية` },
+    { id: 'sketch', title: customTitles['sketch'] || 'أهداف سكتش وصوت المعلق', icon: '✍️', route: '/sketch', desc: `${sketches.length} سكتش و ${commentaries.length} تعليق صوتي` },
+    { id: 'charades', title: customTitles['charades'] || 'تمثيل شخصيات ولاعبين', icon: '🎭', route: '/charades', desc: `${charades.length} بطاقة تمثيل صامت` },
+    { id: 'mafia', title: customTitles['mafia'] || 'لعبة مافيا الجماعية', icon: '🕵️', route: '/mafia', desc: 'توزيع الأدوار وإدارة الجولة الكاملة' },
+  ];
+
+  const handleToggleVisible = async (modeId) => {
+    const isHidden = hiddenModes.includes(modeId);
+    const nextHidden = isHidden ? hiddenModes.filter((id) => id !== modeId) : [...hiddenModes, modeId];
+    await updateTheme({ hiddenModes: nextHidden });
+  };
+
+  const handleAddAuction = async (e) => {
+    e.preventDefault();
+    if (!aucForm.title.trim()) return;
+    setSaving(true);
+    const payload = {
+      id: `auc-custom-${Date.now()}`,
+      title: aucForm.title.trim(),
+      description: aucForm.description.trim() || `كم إجابة في "${aucForm.title.trim()}" يمكنك تسميتها؟`,
+      hint: aucForm.hint.trim() || 'تحدي مضاف من لوحة الإدارة',
+      image: aucForm.image.trim() || FALLBACK_CATEGORY_IMAGE,
+      startingBid: Number(aucForm.startingBid) || 3,
+      timeSeconds: 45,
+      pointsReward: Number(aucForm.pointsReward) || 500,
+      validAnswers: aucForm.validAnswersText
+        .split(/[,،\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+    try {
+      const res = await fetch('/api/admin/other-games/auctions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('offline');
+    } catch {
+      const cur = JSON.parse(localStorage.getItem('admin_custom_auctions') || '[]');
+      localStorage.setItem('admin_custom_auctions', JSON.stringify([payload, ...cur]));
+    }
+    setAucForm({ title: '', description: '', hint: '', image: FALLBACK_CATEGORY_IMAGE, startingBid: 3, pointsReward: 500, validAnswersText: '' });
+    setSaving(false);
+    await loadAll();
+  };
+
+  const handleAddCharade = async (e) => {
+    e.preventDefault();
+    if (!charForm.name.trim()) return;
+    setSaving(true);
+    const payload = {
+      id: `char-custom-${Date.now()}`,
+      name: charForm.name.trim(),
+      category: charForm.category.trim() || 'منوعات',
+      emoji: charForm.emoji || '🎭',
+      tabooWords: charForm.tabooText.split(/[,،\n]+/).map((s) => s.trim()).filter(Boolean),
+      difficulty: 'متوسط',
+      hint: charForm.hint.trim() || 'بطاقة مضافة من الإدارة',
+    };
+    try {
+      const res = await fetch('/api/admin/other-games/charades', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('offline');
+    } catch {
+      const cur = JSON.parse(localStorage.getItem('admin_custom_charades') || '[]');
+      localStorage.setItem('admin_custom_charades', JSON.stringify([payload, ...cur]));
+    }
+    setCharForm({ name: '', category: 'شخصيات', emoji: '🎭', tabooText: '', hint: '' });
+    setSaving(false);
+    await loadAll();
+  };
+
+  const handleAddCommentary = async (e) => {
+    e.preventDefault();
+    if (!commForm.quote.trim() || !commForm.answerCorrect.trim()) return;
+    setSaving(true);
+    const payload = {
+      id: `comm-custom-${Date.now()}`,
+      commentator: commForm.commentator.trim() || 'معلق رياضي',
+      quote: commForm.quote.trim(),
+      clue: commForm.clue.trim() || 'تحدي معلقين',
+      question: commForm.question.trim() || 'من صاحب هذا الهدف أو المناسبة؟',
+      options: [
+        commForm.answerCorrect.trim(),
+        commForm.wrong1.trim() || 'خيار 2',
+        commForm.wrong2.trim() || 'خيار 3',
+        commForm.wrong3.trim() || 'خيار 4',
+      ],
+      correctAnswer: 0,
+      points: Number(commForm.points) || 400,
+    };
+    try {
+      await fetch('/api/admin/other-games/commentary', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch {}
+    setCommForm({ commentator: 'عصام الشوالي', quote: '', clue: '', question: '', answerCorrect: '', wrong1: '', wrong2: '', wrong3: '', points: 400 });
+    setSaving(false);
+    await loadAll();
+  };
+
+  const handleDeleteCustom = async (type, id) => {
+    try {
+      await fetch(`/api/admin/other-games/${type}/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}` },
+      });
+      await loadAll();
+    } catch {}
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-secondary/80 p-5 rounded-2xl border border-surface-light flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+            🎮 إدارة والدخول المباشر لجميع الألعاب
+          </h2>
+          <p className="text-xs text-gray-400 mt-1">
+            ادخل مباشرة إلى أي لعبة للتجربة أو التقديم، وتحكم بإظهارها للاعبين وإضافة تحديات جديدة فيها
+          </p>
+        </div>
+        <button
+          onClick={() => navigate('/room')}
+          className="px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black hover:bg-rose-500 hover:text-white transition"
+        >
+          🌐 دخول الغرف الجماعية ↗
+        </button>
+      </div>
+
+      {/* Quick Launch Grid for ALL 6 Games */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {ALL_MODES_CARDS.map((gm) => {
+          const isVisible = !hiddenModes.includes(gm.id);
+          return (
+            <div
+              key={gm.id}
+              className={`p-4 rounded-2xl border bg-surface/80 flex flex-col justify-between gap-3 transition ${
+                isVisible ? 'border-surface-light' : 'border-danger/40 opacity-75'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl bg-surface-dark w-10 h-10 rounded-xl flex items-center justify-center border border-white/10">
+                    {gm.icon}
+                  </span>
+                  <div>
+                    <h3 className="font-black text-white text-sm">{gm.title}</h3>
+                    <p className="text-[11px] text-gray-400">{gm.desc}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleToggleVisible(gm.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                    isVisible ? 'bg-success/15 text-success border-success/40' : 'bg-danger/15 text-danger border-danger/40'
+                  }`}
+                >
+                  {isVisible ? 'ظاهرة ✓' : 'مخفية ✕'}
+                </button>
+              </div>
+
+              <button
+                onClick={() => navigate(gm.route)}
+                className="w-full py-2.5 rounded-xl bg-accent text-primary font-black text-xs hover:brightness-110 transition flex items-center justify-center gap-2"
+              >
+                <FiExternalLink />
+                <span>دخول وفتح اللعبة الآن</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Sub-Tabs for Content Management inside Other Games */}
+      <div className="flex flex-wrap gap-2 border-b border-surface-light pb-3">
+        {[
+          { id: 'auctions', label: `🔨 المزاد الكبير (${auctions.length})` },
+          { id: 'charades', label: `🎭 تمثيل وتحدي (${charades.length})` },
+          { id: 'commentary', label: `✍️ سكتش ومعلق (${sketches.length + commentaries.length})` },
+          { id: 'lineups', label: `⚽ التشكيلات (${lineupsCount || 70}) والمافيا` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setSubTab(t.id)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+              subTab === t.id ? 'bg-accent text-primary shadow' : 'bg-surface text-gray-300 hover:text-white'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Sub-tab 1: Auctions */}
+      {subTab === 'auctions' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onSubmit={handleAddAuction} className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-sm">➕ إضافة تحدي مزاد جديد</h3>
+            <InputField label="عنوان التحدي *" value={aucForm.title} onChange={(v) => setAucForm((p) => ({ ...p, title: v }))} placeholder="مثال: لاعبون سجلوا في نهائي الأبطال..." required />
+            <InputField label="الوصف" value={aucForm.description} onChange={(v) => setAucForm((p) => ({ ...p, description: v }))} placeholder="كم اسماً يمكنك تسميته؟" />
+            <div className="grid grid-cols-2 gap-3">
+              <InputField label="رابط الصورة" value={aucForm.image} onChange={(v) => setAucForm((p) => ({ ...p, image: v }))} dir="ltr" />
+              <InputField label="النقاط" type="number" value={aucForm.pointsReward} onChange={(v) => setAucForm((p) => ({ ...p, pointsReward: v }))} />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-300 block mb-1">الإجابات المعتمدة (مفصولة بفاصلة)</label>
+              <textarea
+                rows={2}
+                value={aucForm.validAnswersText}
+                onChange={(e) => setAucForm((p) => ({ ...p, validAnswersText: e.target.value }))}
+                placeholder="ميسي، رونالدو، زيدان، بنزيما..."
+                className="w-full bg-surface-dark border border-surface-light rounded-xl px-3 py-2 text-white text-xs focus:border-accent focus:outline-none"
+              />
+            </div>
+            <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-accent text-primary font-black text-xs">
+              {saving ? 'جاري الحفظ...' : 'إضافة للمزاد'}
+            </button>
+          </form>
+
+          <div className="bg-surface/60 p-5 rounded-2xl border border-surface-light space-y-2 max-h-[380px] overflow-y-auto">
+            <h3 className="font-black text-white text-sm mb-2">تحديات المزاد المتوفرة ({auctions.length})</h3>
+            {auctions.map((a) => (
+              <div key={a.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-dark border border-surface-light/60 text-xs">
+                <span className="text-white font-bold truncate">{a.title}</span>
+                {customStore.auctions?.some((x) => x.id === a.id) && (
+                  <button onClick={() => handleDeleteCustom('auctions', a.id)} className="text-danger hover:underline text-[11px]">حذف</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sub-tab 2: Charades */}
+      {subTab === 'charades' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onSubmit={handleAddCharade} className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-sm">➕ إضافة بطاقة تمثيل وتحدي</h3>
+            <InputField label="اسم الشخصية أو اللاعب *" value={charForm.name} onChange={(v) => setCharForm((p) => ({ ...p, name: v }))} placeholder="مثال: جود بيلينغهام..." required />
+            <div className="grid grid-cols-2 gap-3">
+              <InputField label="التصنيف" value={charForm.category} onChange={(v) => setCharForm((p) => ({ ...p, category: v }))} />
+              <InputField label="أيقونة (Emoji)" value={charForm.emoji} onChange={(v) => setCharForm((p) => ({ ...p, emoji: v }))} />
+            </div>
+            <InputField label="الكلمات الممنوعة (مفصولة بفاصلة)" value={charForm.tabooText} onChange={(v) => setCharForm((p) => ({ ...p, tabooText: v }))} placeholder="ريال مدريد، إنجلترا، هدف..." />
+            <InputField label="تلميح التمثيل" value={charForm.hint} onChange={(v) => setCharForm((p) => ({ ...p, hint: v }))} />
+            <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-accent text-primary font-black text-xs">
+              إضافة بطاقة تمثيل
+            </button>
+          </form>
+
+          <div className="bg-surface/60 p-5 rounded-2xl border border-surface-light space-y-2 max-h-[380px] overflow-y-auto">
+            <h3 className="font-black text-white text-sm mb-2">بطاقات التمثيل المتوفرة ({charades.length})</h3>
+            {charades.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-dark border border-surface-light/60 text-xs">
+                <span className="text-white font-bold truncate">{c.emoji} {c.name} ({c.category})</span>
+                {customStore.charades?.some((x) => x.id === c.id) && (
+                  <button onClick={() => handleDeleteCustom('charades', c.id)} className="text-danger hover:underline text-[11px]">حذف</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sub-tab 3: Commentary & Sketches */}
+      {subTab === 'commentary' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onSubmit={handleAddCommentary} className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-sm">➕ إضافة تعليق صوتي جديد</h3>
+            <InputField label="اسم المعلق" value={commForm.commentator} onChange={(v) => setCommForm((p) => ({ ...p, commentator: v }))} />
+            <InputField label="جملة المعلق الشهيرة *" value={commForm.quote} onChange={(v) => setCommForm((p) => ({ ...p, quote: v }))} required />
+            <InputField label="السؤال" value={commForm.question} onChange={(v) => setCommForm((p) => ({ ...p, question: v }))} placeholder="من سجل هذا الهدف التاريخي؟" />
+            <InputField label="الإجابة الصحيحة *" value={commForm.answerCorrect} onChange={(v) => setCommForm((p) => ({ ...p, answerCorrect: v }))} required />
+            <div className="grid grid-cols-3 gap-2">
+              <InputField label="خيار خاطئ 1" value={commForm.wrong1} onChange={(v) => setCommForm((p) => ({ ...p, wrong1: v }))} />
+              <InputField label="خيار خاطئ 2" value={commForm.wrong2} onChange={(v) => setCommForm((p) => ({ ...p, wrong2: v }))} />
+              <InputField label="خيار خاطئ 3" value={commForm.wrong3} onChange={(v) => setCommForm((p) => ({ ...p, wrong3: v }))} />
+            </div>
+            <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-accent text-primary font-black text-xs">
+              إضافة تعليق صوتي
+            </button>
+          </form>
+
+          <div className="bg-surface/60 p-5 rounded-2xl border border-surface-light space-y-2 max-h-[400px] overflow-y-auto">
+            <h3 className="font-black text-white text-sm mb-2">الأهداف المرسومة والتعليقات ({sketches.length + commentaries.length})</h3>
+            {commentaries.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-dark border border-surface-light/60 text-xs">
+                <span className="text-white font-bold truncate">🎙️ {c.commentator}: {c.quote}</span>
+                {customStore.commentary?.some((x) => x.id === c.id) && (
+                  <button onClick={() => handleDeleteCustom('commentary', c.id)} className="text-danger hover:underline text-[11px]">حذف</button>
+                )}
+              </div>
+            ))}
+            {sketches.map((s) => (
+              <div key={s.id} className="p-2.5 rounded-xl bg-surface-dark border border-surface-light/60 text-xs text-cyan-300 font-bold truncate">
+                ✍️ {s.title}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sub-tab 4: Lineups & Mafia */}
+      {subTab === 'lineups' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-base">⚽ تحدي &quot;تشكيلة&quot; ({lineupsCount || 70} تشكيلة)</h3>
+            <p className="text-xs text-gray-400">
+              يحتوي على أكثر من 70 تشكيلة تاريخية بصور حقيقية للملاعب والبطولات، وموزعة على 5 بطولات (أبطال أوروبا، كأس العالم، أمم أوروبا، كلاسيكو ودوريات، وديربيات عربية).
+            </p>
+            <button onClick={() => navigate('/lineup')} className="px-5 py-2.5 rounded-xl bg-emerald-500 text-black font-black text-xs">
+              فتح تحدي تشكيلة ↗
+            </button>
+          </div>
+          <div className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-base">🕵️‍♂️ لعبة مافيا الجماعية</h3>
+            <p className="text-xs text-gray-400">
+              يُدخل اللاعبون أسماءهم من الصفر مع توزيع أدوار سري (مافيا، محقق، طبيب، مواطن) وتصويت ليلي ونهاري متكامل.
+            </p>
+            <button onClick={() => navigate('/mafia')} className="px-5 py-2.5 rounded-xl bg-purple-600 text-white font-black text-xs">
+              فتح لعبة مافيا ↗
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
    TAB 5: USERS & ROOMS MONITOR
    ════════════════════════════════════════════════════ */
 function MonitorTab() {
@@ -1769,6 +2198,7 @@ function AdminDashboard() {
       case 'theme': return <ThemeTab />;
       case 'categories': return <CategoriesTab />;
       case 'questions': return <QuestionsTab />;
+      case 'other-games': return <OtherGamesTab />;
       case 'settings': return <SettingsTab />;
       case 'monitor': return <MonitorTab />;
       default: return null;

@@ -19,6 +19,7 @@ export const FALLBACK_CATEGORY_IMAGE =
 
 export const CATEGORY_SECTIONS = [
   { id: 'all', name: 'جميع الأقسام', icon: '🌟' },
+  { id: 'stories', name: 'فقرة القصص (لاعب ومن القرآن)', icon: '📜' },
   { id: 'football', name: 'كرة القدم والرياضة', icon: '⚽' },
   { id: 'series', name: 'السينما والمسلسلات', icon: '🎬' },
   { id: 'general', name: 'الثقافة العامة', icon: '💡' },
@@ -279,6 +280,28 @@ export const ALL_AVAILABLE_CATEGORIES = [
     color: 'from-lime-600/30 to-lime-900/30',
     border: 'border-lime-500/40',
   },
+
+  // 📜 فقرة القصص لحالها (قصة لاعب + قصة من القرآن)
+  {
+    id: 'player-story',
+    name: 'قصة لاعب',
+    icon: '🏃‍♂️',
+    sectionId: 'stories',
+    sectionName: 'فقرة القصص',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_%28cropped%29.jpg/960px-Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_%28cropped%29.jpg',
+    color: 'from-emerald-600/30 to-amber-900/30',
+    border: 'border-emerald-400/50',
+  },
+  {
+    id: 'quran-story',
+    name: 'قصة من القرآن',
+    icon: '🕌',
+    sectionId: 'stories',
+    sectionName: 'فقرة القصص',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg/960px-The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg',
+    color: 'from-amber-600/30 to-emerald-900/30',
+    border: 'border-amber-400/50',
+  },
 ];
 
 export default function GameSetupPage({ onStart }) {
@@ -305,7 +328,7 @@ export default function GameSetupPage({ onStart }) {
       const merged = [...ALL_AVAILABLE_CATEGORIES];
       const existingIds = new Set(merged.map((c) => c.id));
       for (const rc of remoteCats) {
-        if (rc.id && !existingIds.has(rc.id) && !['football', 'series', 'general', 'girls', 'math', 'arabic'].includes(rc.id)) {
+        if (rc.id && !existingIds.has(rc.id) && !['football', 'series', 'general', 'girls', 'math', 'arabic', 'stories'].includes(rc.id)) {
           merged.push({
             id: rc.id,
             name: rc.name,
@@ -391,6 +414,27 @@ export default function GameSetupPage({ onStart }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      {/* Quick Switcher to All Other Games inside Game Screen */}
+      <div className="flex items-center gap-2 flex-wrap bg-white/[0.03] border border-white/10 rounded-2xl p-2.5">
+        <span className="text-[11px] font-bold text-white/60 px-2">🎮 التنقل السريع بين الألعاب:</span>
+        {[
+          { label: '🔨 المزاد الكبير', path: '/auction' },
+          { label: '⚽ تحدي تشكيلة (70+)', path: '/lineup' },
+          { label: '✍️ أهداف سكتش والمعلق', path: '/sketch' },
+          { label: '🎭 تمثيل شخصيات', path: '/charades' },
+          { label: '🕵️‍♂️ لعبة مافيا', path: '/mafia' },
+        ].map((g) => (
+          <button
+            key={g.path}
+            type="button"
+            onClick={() => navigate(g.path)}
+            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-[var(--color-accent)] hover:text-[var(--color-primary)] text-white/80 text-xs font-bold border border-white/10 transition-all"
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
+
       {/* Title Bar */}
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-right border-b border-white/10 pb-6">
         <div>
@@ -398,9 +442,9 @@ export default function GameSetupPage({ onStart }) {
             <FaBrain />
             <span>إعداد المواجهة التنافسية</span>
           </div>
-          <h1 className="text-3xl font-black text-white">إعداد مباراة هخلص عليك (6 فئات)</h1>
+          <h1 className="text-3xl font-black text-white">إعداد مباراة هخلص عليك (36 سؤالاً - 6 فئات)</h1>
           <p className="text-sm text-white/60 mt-1">
-            اختر 6 فئات للمواجهة، وحدد وضع اللعب وخطوط النجاة لكل فريق
+            اختر 6 فئات للمواجهة (18 سؤالاً لكل فريق = 36 سؤالاً)، وحدد وضع اللعب وخطوط النجاة
           </p>
         </div>
 
@@ -452,7 +496,7 @@ export default function GameSetupPage({ onStart }) {
                       : `لوحة الفئات الـ 6 (متبقي ${6 - chosenCats.length} فئات)`}
                   </div>
                   <div className="text-xs text-white/50">
-                    انقر على أي فئة لإضافتها أو إزالتها من اللوحة المكونة من 18 سؤالاً
+                    انقر على أي فئة لإضافتها أو إزالتها من اللوحة المكونة من 36 سؤالاً (18 سؤالاً لكل فريق)
                   </div>
                 </div>
               </div>

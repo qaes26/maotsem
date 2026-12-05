@@ -17,15 +17,17 @@ import {
   FaChevronDown,
 } from 'react-icons/fa';
 import useAuthStore from '../../stores/authStore';
+import useAdminStore from '../../stores/adminStore';
 import useSocketStore from '../../stores/socketStore';
 import useThemeStore from '../../stores/themeStore';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [modesDropdown, setModesDropdown] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const isAdmin = useAdminStore((s) => s.isAdmin);
+  const canAccessGames = isAuthenticated || isAdmin;
   const currentRoom = useSocketStore((s) => s.currentRoom);
   const theme = useThemeStore((s) => s.theme);
 
@@ -74,110 +76,39 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* Desktop Quick Nav Links (hidden until player signs in) */}
-        <nav className="hidden lg:flex items-center gap-1.5 flex-1 justify-center max-w-2xl">
-          {isAuthenticated && !hiddenModes.includes('six-categories') && (
+        {/* Desktop Quick Nav Links for ALL 6 Games + Rooms */}
+        <nav className="hidden lg:flex items-center gap-1 flex-1 justify-center flex-wrap">
+          {canAccessGames &&
+            navModes.map((m) => {
+              const Icon = m.icon;
+              const isActive = location.pathname === m.path;
+              return (
+                <Link
+                  key={m.path}
+                  to={m.path}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    isActive
+                      ? 'bg-[var(--color-accent)] text-[var(--color-primary)] shadow'
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Icon className={`text-xs ${isActive ? 'text-[var(--color-primary)]' : m.color}`} />
+                  <span>{m.name}</span>
+                </Link>
+              );
+            })}
+          {canAccessGames && (
             <Link
-              to="/game"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                location.pathname === '/game'
-                  ? 'bg-emerald-500 text-slate-950 font-bold'
-                  : 'text-white/80 hover:text-white hover:bg-white/5'
+              to="/room"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                location.pathname.startsWith('/room')
+                  ? 'bg-rose-500 text-white shadow'
+                  : 'text-rose-300/90 hover:text-white hover:bg-white/10'
               }`}
             >
-              <FaBrain className="text-xs text-emerald-400" />
-              <span>{customTitles['six-categories'] || 'لوحة الفئات'}</span>
+              <FaDoorOpen className="text-xs" />
+              <span>الغرف</span>
             </Link>
-          )}
-
-          {isAuthenticated && !hiddenModes.includes('auction') && (
-            <Link
-              to="/auction"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                location.pathname === '/auction'
-                  ? 'bg-orange-500 text-white font-bold'
-                  : 'text-white/80 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <FaGavel className="text-xs text-orange-400" />
-              <span>{customTitles['auction'] || 'المزاد'}</span>
-            </Link>
-          )}
-
-          {isAuthenticated && !hiddenModes.includes('lineup') && (
-            <Link
-              to="/lineup"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                location.pathname === '/lineup'
-                  ? 'bg-green-500 text-slate-950 font-bold'
-                  : 'text-white/80 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <FaFutbol className="text-xs text-green-400" />
-              <span>{customTitles['lineup'] || 'تشكيلة'}</span>
-            </Link>
-          )}
-
-          {/* Modes Dropdown */}
-          {isAuthenticated && (!hiddenModes.includes('sketch') || !hiddenModes.includes('charades') || !hiddenModes.includes('mafia')) && (
-            <div className="relative">
-              <button
-                onClick={() => setModesDropdown(!modesDropdown)}
-                onBlur={() => setTimeout(() => setModesDropdown(false), 200)}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-white/80 hover:text-white hover:bg-white/5 transition-all"
-              >
-                <span>ألعاب أخرى</span>
-                <FaChevronDown className="text-[10px]" />
-              </button>
-
-              <AnimatePresence>
-                {modesDropdown && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 8 }}
-                    className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-slate-900/95 border border-white/10 shadow-2xl p-2 z-50 backdrop-blur-xl"
-                  >
-                    {!hiddenModes.includes('sketch') && (
-                      <Link
-                        to="/sketch"
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs hover:bg-white/5 text-white/80 hover:text-white transition-all"
-                      >
-                        <FaPaintBrush className="text-cyan-400" />
-                        <div>
-                          <div className="font-semibold text-white">{customTitles['sketch'] || 'سكتش ومعلق'}</div>
-                          <div className="text-[10px] text-white/50">أهداف مرسومة وأصوات معلقين</div>
-                        </div>
-                      </Link>
-                    )}
-                    {!hiddenModes.includes('charades') && (
-                      <Link
-                        to="/charades"
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs hover:bg-white/5 text-white/80 hover:text-white transition-all"
-                      >
-                        <FaTheaterMasks className="text-pink-400" />
-                        <div>
-                          <div className="font-semibold text-white">{customTitles['charades'] || 'تمثيل وتحدي'}</div>
-                          <div className="text-[10px] text-white/50">شخصيات بدون كلام وكلمات ممنوعة</div>
-                        </div>
-                      </Link>
-                    )}
-                    {!hiddenModes.includes('mafia') && (
-                      <Link
-                        to="/mafia"
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs hover:bg-white/5 text-white/80 hover:text-white transition-all"
-                      >
-                        <FaUserSecret className="text-purple-400" />
-                        <div>
-                          <div className="font-semibold text-white">{customTitles['mafia'] || 'لعبة مافيا'}</div>
-                          <div className="text-[10px] text-white/50">أدوار سرية وتصويت ليلي ونهاري</div>
-                        </div>
-                      </Link>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
           )}
         </nav>
 
@@ -255,8 +186,8 @@ export default function Header() {
                 </div>
               )}
 
-              {/* Grid of game modes (only after sign in) */}
-              {isAuthenticated && (
+              {/* Grid of game modes (only after sign in or admin preview) */}
+              {canAccessGames && (
                 <div className="grid grid-cols-2 gap-2 my-1">
                   {navModes.map((m) => {
                     const Icon = m.icon;
@@ -272,6 +203,14 @@ export default function Header() {
                       </Link>
                     );
                   })}
+                  <Link
+                    to="/room"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 text-xs col-span-2 justify-center"
+                  >
+                    <FaDoorOpen />
+                    <span className="font-bold">الغرف الجماعية (أونلاين)</span>
+                  </Link>
                 </div>
               )}
 

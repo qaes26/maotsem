@@ -29,13 +29,20 @@ export default function CharadesPage() {
   const [roundCompleted, setRoundCompleted] = useState(false);
   const [roundResult, setRoundResult] = useState(null); // 'guessed' | 'expired' | 'violation'
 
-  // Fetch cards
+  // Fetch cards (merge custom offline cards if present)
   useEffect(() => {
-    gameApi.getCharades().then((data) => {
-      if (data && data.length > 0) {
-        setCards(data);
-      }
-    });
+    gameApi.getCharades()
+      .then((data) => {
+        let extra = [];
+        try {
+          extra = JSON.parse(localStorage.getItem('admin_custom_charades') || '[]');
+        } catch {}
+        const combined = [...(Array.isArray(extra) ? extra : []), ...(data || [])];
+        if (combined.length > 0) {
+          setCards(combined);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Timer countdown

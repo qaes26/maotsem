@@ -1,6 +1,7 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import useAuthStore from './stores/authStore';
+import useAdminStore from './stores/adminStore';
 import useThemeStore from './stores/themeStore';
 import Header from './components/Layout/Header';
 import Footer from './components/Layout/Footer';
@@ -19,10 +20,11 @@ const SketchPage = lazy(() => import('./pages/SketchPage'));
 const CharadesPage = lazy(() => import('./pages/CharadesPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
-// Protected Route wrapper
+// Protected Route wrapper (allows signed-in players or Admin preview)
 function ProtectedRoute({ children }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  if (!isAuthenticated) {
+  const isAdmin = useAdminStore((s) => s.isAdmin);
+  if (!isAuthenticated && !isAdmin) {
     return <Navigate to="/login" replace />;
   }
   return children;

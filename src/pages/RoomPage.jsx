@@ -44,6 +44,7 @@ export default function RoomPage() {
 
   // Local fallback room data if socket is not connected or in standalone mode
   const [localRoom, setLocalRoom] = useState(null);
+  const [selectedGameRoute, setSelectedGameRoute] = useState('/game');
 
   // Initialize connection
   useEffect(() => {
@@ -236,11 +237,21 @@ export default function RoomPage() {
     }
   };
 
-  const handleStartGame = () => {
+  const ROOM_GAMES = [
+    { route: '/game', name: 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
+    { route: '/auction', name: 'المزاد الكبير', icon: '🔨', desc: 'مزايدة حية وتحدي الـ 45 ثانية' },
+    { route: '/lineup', name: 'تحدي تشكيلة', icon: '⚽', desc: '70+ تشكيلة تاريخية بالصور' },
+    { route: '/sketch', name: 'أهداف سكتش والمعلق', icon: '✍️', desc: 'مسار الكرة وصوت المعلقين' },
+    { route: '/charades', name: 'تمثيل شخصيات', icon: '🎭', desc: 'تمثيل صامت وكلمات ممنوعة' },
+    { route: '/mafia', name: 'لعبة مافيا الجماعية', icon: '🕵️', desc: 'توزيع الأدوار السرية والتصويت' },
+  ];
+
+  const handleStartGame = (overrideRoute) => {
+    const targetRoute = typeof overrideRoute === 'string' ? overrideRoute : selectedGameRoute || '/game';
     const code = activeRoomData?.code;
     const { startGame } = useSocketStore.getState();
-    startGame(code);
-    navigate('/game');
+    startGame(code, targetRoute);
+    navigate(targetRoute);
   };
 
   const activeRoomData = roomData || localRoom;
@@ -456,14 +467,45 @@ export default function RoomPage() {
               </div>
             </div>
 
-            {/* Launch Game Button */}
-            <button
-              onClick={handleStartGame}
-              className="w-full py-4 rounded-2xl font-black text-sm gradient-accent text-[var(--color-primary)] shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
-            >
-              <FaPlay className="text-xs" />
-              <span>بدء اللعبة واختيار الفئات الآن</span>
-            </button>
+            {/* Game Mode Selector & Launch inside Room */}
+            <div className="p-5 rounded-3xl glass-card border border-white/10 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-sm text-white">🎮 اختر اللعبة لبدئها في الغرفة:</span>
+                <span className="text-[11px] text-white/50">متاح لجميع الألعاب</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {ROOM_GAMES.map((g) => {
+                  const isChosen = selectedGameRoute === g.route;
+                  return (
+                    <button
+                      key={g.route}
+                      type="button"
+                      onClick={() => setSelectedGameRoute(g.route)}
+                      className={`p-3 rounded-2xl border-2 text-right transition-all ${
+                        isChosen
+                          ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/15 shadow-lg'
+                          : 'border-white/10 bg-white/5 hover:border-white/30'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-lg">{g.icon}</span>
+                        <span className="font-bold text-xs text-white">{g.name}</span>
+                      </div>
+                      <div className="text-[10px] text-white/55">{g.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => handleStartGame(selectedGameRoute)}
+                className="w-full py-4 rounded-2xl font-black text-sm gradient-accent text-[var(--color-primary)] shadow-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3"
+              >
+                <FaPlay className="text-xs" />
+                <span>بدء اللعبة المختارة الآن ({ROOM_GAMES.find((x) => x.route === selectedGameRoute)?.name})</span>
+              </button>
+            </div>
           </div>
 
           {/* Chat & Reactions Column */}

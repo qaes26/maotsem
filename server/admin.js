@@ -14,10 +14,39 @@ const __dirname = path.dirname(__filename);
 const router = Router();
 const SETTINGS_PATH = path.join(__dirname, 'data', 'settings.json');
 const CUSTOM_QUESTIONS_PATH = path.join(__dirname, 'data', 'custom_questions.json');
+const CUSTOM_OTHER_GAMES_PATH = path.join(__dirname, 'data', 'custom_other_games.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mm432199';
 const adminTokens = new Set();
 
 const customCategories = new Map();
+
+function loadOtherGamesFile() {
+  const empty = { auctions: [], charades: [], sketches: [], commentary: [] };
+  try {
+    if (fs.existsSync(CUSTOM_OTHER_GAMES_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(CUSTOM_OTHER_GAMES_PATH, 'utf-8'));
+      return {
+        auctions: Array.isArray(parsed?.auctions) ? parsed.auctions : [],
+        charades: Array.isArray(parsed?.charades) ? parsed.charades : [],
+        sketches: Array.isArray(parsed?.sketches) ? parsed.sketches : [],
+        commentary: Array.isArray(parsed?.commentary) ? parsed.commentary : [],
+      };
+    }
+  } catch {}
+  return empty;
+}
+
+function saveOtherGamesFile(data) {
+  try {
+    fs.writeFileSync(CUSTOM_OTHER_GAMES_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[Admin] Failed saving custom_other_games.json:', err.message);
+  }
+}
+
+export function getStoredOtherGames() {
+  return loadOtherGamesFile();
+}
 
 function loadCustomQuestionsFile() {
   try {
@@ -424,6 +453,36 @@ router.post('/leaderboard/reset', requireAdmin, async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: 'خطأ داخلي' });
   }
+});
+
+// --- Other Game Modes Content Management ---
+const OTHER_GAME_TYPES = ['auctions', 'charades', 'sketches', 'commentary'];
+
+router.get('/other-games', requireAdmin, (req, res) => {
+  res.json({ success: true, custom: loadOtherGamesFile() });
+});
+
+router.post('/other-games/:type', requireAdmin, (req, res) => {
+  const { type } = req.params;
+  if (!OTHER_GAME_TYPES.includes(type)) {
+    return res.status(400).json({ success: false, message: 'نوع اللعبة غير مدعوم' });
+  }
+  const store = loadOtherGamesFile();
+  const item = { ...req.body, id: req.body?.id || uuidv4(), isCustom: true, createdAt: new Date().toISOString() };
+  store[type].unshift(item);
+  saveOtherGamesFile(store);
+  res.json({ success: true, item, custom: store, message: 'تمت الإضافة بنجاح' });
+});
+
+router.delete('/other-games/:type/:id', requireAdmin, (req, res) => {
+  const { type, id } = req.params;
+  if (!OTHER_GAME_TYPES.includes(type)) {
+    return res.status(400).json({ success: false, message: 'نوع اللعبة غير مدعوم' });
+  }
+  const store = loadOtherGamesFile();
+  store[type] = store[type].filter((x) => x.id !== id);
+  saveOtherGamesFile(store);
+  res.json({ success: true, custom: store, message: 'تم الحذف بنجاح' });
 });
 
 export default router;

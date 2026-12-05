@@ -39,14 +39,21 @@ export default function AuctionPage() {
   const [checkedAnswers, setCheckedAnswers] = useState(new Set());
   const [challengeResult, setChallengeResult] = useState(null); // 'won' | 'lost'
 
-  // Fetch auction challenges
+  // Fetch auction challenges (merge with custom items saved offline)
   useEffect(() => {
-    gameApi.getAuctions().then((auctions) => {
-      if (auctions && auctions.length > 0) {
-        setChallenges(auctions);
-        setCurrentBid(auctions[0].startingBid || 3);
-      }
-    });
+    gameApi.getAuctions()
+      .then((auctions) => {
+        let extra = [];
+        try {
+          extra = JSON.parse(localStorage.getItem('admin_custom_auctions') || '[]');
+        } catch {}
+        const combined = [...(Array.isArray(extra) ? extra : []), ...(auctions || [])];
+        if (combined.length > 0) {
+          setChallenges(combined);
+          setCurrentBid(combined[0].startingBid || 3);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const activeChallenge = challenges[currentChallengeIndex];

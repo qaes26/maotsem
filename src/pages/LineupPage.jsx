@@ -37,12 +37,14 @@ export default function LineupPage() {
 
   // Fetch all 70+ lineup matches
   useEffect(() => {
-    gameApi.getLineups().then((data) => {
-      if (data && data.length > 0) {
-        setMatches(data);
-        setSelectedMatch(data[0]);
-      }
-    });
+    gameApi.getLineups()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setMatches(data);
+          setSelectedMatch(data[0]);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const competitions = useMemo(() => {
@@ -251,17 +253,15 @@ export default function LineupPage() {
                   setSelectedCompetition(comp);
                   setShowCatalog(true);
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border flex items-center gap-1.5 ${
-                  active
-                    ? 'bg-emerald-500 text-black border-emerald-400 shadow-md'
-                    : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
-                }`}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border flex items-center gap-1.5 ${active
+                  ? 'bg-emerald-500 text-black border-emerald-400 shadow-md'
+                  : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
+                  }`}
               >
                 <span>{comp}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                    active ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'
-                  }`}
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${active ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'
+                    }`}
                 >
                   {count}
                 </span>
@@ -284,11 +284,10 @@ export default function LineupPage() {
                   <button
                     key={m.id}
                     onClick={() => handleSelectMatch(m)}
-                    className={`group text-right rounded-2xl overflow-hidden border-2 transition-all flex flex-col bg-slate-900/70 ${
-                      isSelected
-                        ? 'border-emerald-400 ring-2 ring-emerald-400/40 shadow-lg shadow-emerald-500/20'
-                        : 'border-white/10 hover:border-emerald-400/50'
-                    }`}
+                    className={`group text-right rounded-2xl overflow-hidden border-2 transition-all flex flex-col bg-slate-900/70 ${isSelected
+                      ? 'border-emerald-400 ring-2 ring-emerald-400/40 shadow-lg shadow-emerald-500/20'
+                      : 'border-white/10 hover:border-emerald-400/50'
+                      }`}
                   >
                     <div className="relative h-24 w-full overflow-hidden">
                       <img
@@ -415,8 +414,8 @@ export default function LineupPage() {
       <div className="grid grid-cols-2 gap-4">
         <div
           className={`p-4 rounded-2xl glass-card border-2 transition-all ${currentTurn === 'team1'
-              ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10'
-              : 'border-white/10 bg-white/5'
+            ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10'
+            : 'border-white/10 bg-white/5'
             }`}
         >
           <div className="flex items-center justify-between">
@@ -432,8 +431,8 @@ export default function LineupPage() {
 
         <div
           className={`p-4 rounded-2xl glass-card border-2 transition-all ${currentTurn === 'team2'
-              ? 'border-emerald-400 bg-emerald-400/10'
-              : 'border-white/10 bg-white/5'
+            ? 'border-emerald-400 bg-emerald-400/10'
+            : 'border-white/10 bg-white/5'
             }`}
         >
           <div className="flex items-center justify-between">
@@ -467,8 +466,8 @@ export default function LineupPage() {
         <button
           onClick={() => setActiveTeamSide('teamA')}
           className={`px-6 py-2.5 rounded-2xl text-sm font-bold transition-all flex items-center gap-2 border ${activeTeamSide === 'teamA'
-              ? 'bg-[var(--color-accent)] text-[var(--color-primary)] border-[var(--color-accent)] shadow-lg'
-              : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
+            ? 'bg-[var(--color-accent)] text-[var(--color-primary)] border-[var(--color-accent)] shadow-lg'
+            : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
             }`}
         >
           <span>{selectedMatch.teamA.logo}</span>
@@ -478,8 +477,8 @@ export default function LineupPage() {
         <button
           onClick={() => setActiveTeamSide('teamB')}
           className={`px-6 py-2.5 rounded-2xl text-sm font-bold transition-all flex items-center gap-2 border ${activeTeamSide === 'teamB'
-              ? 'bg-emerald-500 text-black border-emerald-400 shadow-lg'
-              : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
+            ? 'bg-emerald-500 text-black border-emerald-400 shadow-lg'
+            : 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
             }`}
         >
           <span>{selectedMatch.teamB.logo}</span>
@@ -517,10 +516,10 @@ export default function LineupPage() {
                 disabled={!!revealed}
                 onClick={() => handleSelectPlayer(player, activeTeamSide)}
                 className={`p-4 rounded-2xl border-2 transition-all text-center flex flex-col items-center justify-between min-h-[110px] ${revealed
-                    ? revealed.isCorrect
-                      ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
-                      : 'bg-red-500/30 border-red-400 text-red-200'
-                    : 'bg-black/50 hover:bg-black/70 border-white/20 hover:border-[var(--color-accent)] text-white shadow-lg'
+                  ? revealed.isCorrect
+                    ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                    : 'bg-red-500/30 border-red-400 text-red-200'
+                  : 'bg-black/50 hover:bg-black/70 border-white/20 hover:border-[var(--color-accent)] text-white shadow-lg'
                   }`}
               >
                 <div className="flex items-center justify-between w-full">
@@ -623,8 +622,8 @@ export default function LineupPage() {
                 <div className="space-y-4 pt-2">
                   <div
                     className={`p-3 rounded-2xl text-xs font-bold ${selectedClub === activePlayer.prevClub
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
                       }`}
                   >
                     {selectedClub === activePlayer.prevClub
