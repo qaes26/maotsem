@@ -292,8 +292,8 @@ export default function RoomPage() {
             <button
               onClick={() => setActiveTab('create')}
               className={`flex-1 py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${activeTab === 'create'
-                  ? 'gradient-accent text-[var(--color-primary)] shadow-md'
-                  : 'text-white/60 hover:text-white'
+                ? 'gradient-accent text-[var(--color-primary)] shadow-md'
+                : 'text-white/60 hover:text-white'
                 }`}
             >
               <FaPlus />
@@ -303,8 +303,8 @@ export default function RoomPage() {
             <button
               onClick={() => setActiveTab('join')}
               className={`flex-1 py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${activeTab === 'join'
-                  ? 'gradient-accent text-[var(--color-primary)] shadow-md'
-                  : 'text-white/60 hover:text-white'
+                ? 'gradient-accent text-[var(--color-primary)] shadow-md'
+                : 'text-white/60 hover:text-white'
                 }`}
             >
               <FaSignInAlt />

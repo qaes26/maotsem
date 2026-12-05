@@ -28,17 +28,24 @@ export const gameApi = {
     }
 
     // Direct Supabase query
+    const storyCats = [
+      { id: 'player-story', name: 'قصة لاعب', icon: '🏃‍♂️', sectionId: 'stories', sectionName: 'فقرة القصص', questionCount: 6, subcategories: [] },
+      { id: 'quran-story', name: 'قصة من القرآن', icon: '🕌', sectionId: 'stories', sectionName: 'فقرة القصص', questionCount: 8, subcategories: [] },
+    ];
     if (isSupabaseConfigured() && supabase) {
       try {
         const { data, error } = await supabase.from('categories').select('*').eq('is_active', true).order('sort_order');
         if (!error && data && data.length > 0) {
-          return data.map(c => ({
+          const list = data.map(c => ({
             id: c.slug,
             name: c.name_ar || c.name,
             icon: c.icon || '🎯',
             questionCount: 0,
             subcategories: []
           }));
+          const ids = new Set(list.map(c => c.id));
+          for (const sc of storyCats) if (!ids.has(sc.id)) list.push(sc);
+          return list;
         }
       } catch (err) {
         console.warn('[gameApi] Supabase categories error:', err);
@@ -47,6 +54,7 @@ export const gameApi = {
 
     // Fallback
     return [
+      ...storyCats,
       { id: 'football', name: 'كرة القدم', icon: '⚽' },
       { id: 'series', name: 'مسلسلات وأفلام', icon: '🎬' },
       { id: 'general', name: 'معلومات عامة', icon: '🌍' },

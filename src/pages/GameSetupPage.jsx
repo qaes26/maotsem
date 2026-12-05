@@ -615,10 +615,96 @@ export default function GameSetupPage({ onStart }) {
             </div>
           </div>
 
+          {/* Dedicated Standalone Section: قصة لاعب & قصة من القرآن (فقرة لحالها) */}
+          {(activeSection === 'all' || activeSection === 'stories') && (
+            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-emerald-950/60 via-slate-900/80 to-amber-950/50 border-2 border-amber-400/45 shadow-xl space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl">📜</span>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-black text-amber-300">
+                      فقرة القصص الخاصة (قصة لاعب &amp; قصة من القرآن)
+                    </h3>
+                    <p className="text-xs text-white/65">
+                      فقرة مستقلة داخل لوحة الفئات — اختر أياً منهما لإضافتها إلى فئات المواجهة الـ 6
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  فقرة لحالها • 6+ أسئلة لكل فئة
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {availableCats
+                  .filter((cat) => cat.sectionId === 'stories')
+                  .map((cat) => {
+                    const isSelected = chosenCats.includes(cat.id);
+                    const selectionIndex = chosenCats.indexOf(cat.id);
+
+                    return (
+                      <motion.div
+                        key={cat.id}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleToggleCategory(cat.id)}
+                        className={`relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between h-32 overflow-hidden shadow-xl group ${
+                          isSelected
+                            ? 'border-[var(--color-accent)] ring-4 ring-[var(--color-accent)]/40'
+                            : 'border-amber-400/35 hover:border-amber-300'
+                        }`}
+                      >
+                        <img
+                          src={cat.image || FALLBACK_CATEGORY_IMAGE}
+                          alt={cat.name}
+                          onError={(e) => { e.currentTarget.src = FALLBACK_CATEGORY_IMAGE; }}
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/70 to-slate-950/40" />
+
+                        <div className="relative z-10 flex items-center gap-3">
+                          <span className="text-3xl bg-black/50 w-12 h-12 rounded-2xl flex items-center justify-center border border-white/15">
+                            {cat.icon}
+                          </span>
+                          <div>
+                            <h4 className="text-lg font-black text-white">{cat.name}</h4>
+                            <span className="text-xs text-amber-300 font-bold">
+                              {cat.id === 'player-story'
+                                ? 'احزر اللاعب من قصة مسيرته الكروية'
+                                : 'قصص الأنبياء والقرآن الكريم'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="relative z-10">
+                          {isSelected ? (
+                            <span className="px-3 py-1 rounded-full bg-[var(--color-accent)] text-[var(--color-primary)] text-xs font-black flex items-center gap-1 shadow-lg">
+                              <FaCheck className="text-[10px]" />
+                              فئة {selectionIndex + 1}
+                            </span>
+                          ) : (
+                            <span className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold border border-white/20">
+                              + إضافة للوحة
+                            </span>
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
           {/* Filtered Categories Grid with Verified Real Images */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {availableCats
-              .filter((cat) => activeSection === 'all' || cat.sectionId === activeSection)
+              .filter((cat) =>
+                activeSection === 'stories'
+                  ? false
+                  : activeSection === 'all'
+                    ? cat.sectionId !== 'stories'
+                    : cat.sectionId === activeSection
+              )
               .map((cat) => {
                 const isSelected = chosenCats.includes(cat.id);
                 const selectionIndex = chosenCats.indexOf(cat.id);
