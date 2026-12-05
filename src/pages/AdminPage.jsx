@@ -45,7 +45,7 @@ const FONTS = [
 
 const GAME_MODE_CONTROLS = [
   { id: 'six-categories', defaultTitle: 'لوحة الـ 6 فئات', icon: '🧠' },
-  { id: 'stories-game', defaultTitle: 'قصة لاعب والقصص (100+ لاعب)', icon: '📖' },
+  { id: 'stories-game', defaultTitle: 'قصة لاعب (جولات عشوائية)', icon: '⚽' },
   { id: 'auction', defaultTitle: 'المزاد الكبير', icon: '🔨' },
   { id: 'sketch', defaultTitle: 'أهداف سكتش وصوت المعلق', icon: '✍️' },
   { id: 'lineup', defaultTitle: 'تحدي "تشكيلة"', icon: '⚽' },
@@ -1709,7 +1709,7 @@ function OtherGamesTab() {
 
   const ALL_MODES_CARDS = [
     { id: 'six-categories', title: customTitles['six-categories'] || 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', route: '/game', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
-    { id: 'stories-game', title: customTitles['stories-game'] || 'قصة لاعب والقصص (100+ لاعب)', icon: '📖', route: '/stories', desc: `${stories.length || 132} قصة (100 لاعب × 4 تلميحات + قرآن وتاريخ)` },
+    { id: 'stories-game', title: customTitles['stories-game'] || 'قصة لاعب (جولات عشوائية)', icon: '⚽', route: '/stories', desc: `${stories.filter((s) => s.category === 'player-story' || s.categoryName === 'قصص لاعبين').length || 100} لاعب عشوائي × 4 تلميحات` },
     { id: 'auction', title: customTitles['auction'] || 'المزاد الكبير', icon: '🔨', route: '/auction', desc: `${auctions.length} تحدي مزاد بصور حقيقية` },
     { id: 'lineup', title: customTitles['lineup'] || 'تحدي تشكيلة', icon: '⚽', route: '/lineup', desc: `${lineupsCount || 70} تشكيلة تاريخية بصور حقيقية` },
     { id: 'sketch', title: customTitles['sketch'] || 'أهداف سكتش وصوت المعلق', icon: '✍️', route: '/sketch', desc: `${sketches.length} سكتش و ${commentaries.length} تعليق صوتي` },

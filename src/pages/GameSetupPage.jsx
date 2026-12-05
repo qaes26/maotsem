@@ -418,7 +418,7 @@ export default function GameSetupPage({ onStart }) {
       <div className="flex items-center gap-2 flex-wrap bg-white/[0.03] border border-white/10 rounded-2xl p-2.5">
         <span className="text-[11px] font-bold text-white/60 px-2">🎮 التنقل السريع بين الألعاب:</span>
         {[
-          { label: '📖 قصة لاعب (100 لاعب × 4 تلميحات)', path: '/stories' },
+          { label: '⚽ قصة لاعب (جولات عشوائية)', path: '/stories' },
           { label: '🔨 المزاد الكبير', path: '/auction' },
           { label: '⚽ تحدي تشكيلة (70+)', path: '/lineup' },
           { label: '✍️ أهداف سكتش والمعلق', path: '/sketch' },

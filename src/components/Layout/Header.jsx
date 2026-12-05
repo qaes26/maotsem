@@ -43,7 +43,7 @@ export default function Header() {
 
   const navModes = [
     { id: 'six-categories', name: customTitles['six-categories'] || 'لوحة الفئات', path: '/game', icon: FaBrain, color: 'text-emerald-400', desc: '36 سؤالاً وخطوط نجاة' },
-    { id: 'stories-game', name: customTitles['stories-game'] || 'قصة لاعب', path: '/stories', icon: FaBookOpen, color: 'text-amber-300', desc: '100 لاعب × 4 تلميحات وقصص متنوعة' },
+    { id: 'stories-game', name: customTitles['stories-game'] || 'قصة لاعب', path: '/stories', icon: FaBookOpen, color: 'text-amber-300', desc: '100 لاعب عشوائي × 4 تلميحات' },
     { id: 'auction', name: customTitles['auction'] || 'المزاد', path: '/auction', icon: FaGavel, color: 'text-orange-400', desc: 'مزايدة وتحدي 45 ثانية' },
     { id: 'lineup', name: customTitles['lineup'] || 'تشكيلة', path: '/lineup', icon: FaFutbol, color: 'text-green-400', desc: '70+ تشكيلة والنادي السابق' },
     { id: 'sketch', name: customTitles['sketch'] || 'سكتش ومعلق', path: '/sketch', icon: FaPaintBrush, color: 'text-cyan-400', desc: 'أهداف مرسومة وتعليق صوتي' },
