@@ -45,6 +45,7 @@ const FONTS = [
 
 const GAME_MODE_CONTROLS = [
   { id: 'six-categories', defaultTitle: 'لوحة الـ 6 فئات', icon: '🧠' },
+  { id: 'stories-game', defaultTitle: 'حكاية وتحدي (القصص)', icon: '📖' },
   { id: 'auction', defaultTitle: 'المزاد الكبير', icon: '🔨' },
   { id: 'sketch', defaultTitle: 'أهداف سكتش وصوت المعلق', icon: '✍️' },
   { id: 'lineup', defaultTitle: 'تحدي "تشكيلة"', icon: '⚽' },
@@ -1619,14 +1620,26 @@ function OtherGamesTab() {
   const { adminToken } = useAdminStore();
   const { theme, updateTheme } = useThemeStore();
 
-  const [subTab, setSubTab] = useState('auctions'); // 'auctions' | 'charades' | 'commentary' | 'lineups'
+  const [subTab, setSubTab] = useState('stories'); // 'stories' | 'auctions' | 'charades' | 'commentary' | 'lineups'
+  const [stories, setStories] = useState([]);
   const [auctions, setAuctions] = useState([]);
   const [charades, setCharades] = useState([]);
   const [sketches, setSketches] = useState([]);
   const [commentaries, setCommentaries] = useState([]);
   const [lineupsCount, setLineupsCount] = useState(0);
-  const [customStore, setCustomStore] = useState({ auctions: [], charades: [], commentary: [], sketches: [] });
+  const [customStore, setCustomStore] = useState({ stories: [], auctions: [], charades: [], commentary: [], sketches: [] });
   const [saving, setSaving] = useState(false);
+
+  const [storyForm, setStoryForm] = useState({
+    title: '',
+    categoryName: 'قصص لاعبين',
+    image: FALLBACK_CATEGORY_IMAGE,
+    ch1: '',
+    ch2: '',
+    ch3: '',
+    answer: '',
+    explanation: '',
+  });
 
   // Forms for adding new challenges to other games
   const [aucForm, setAucForm] = useState({
@@ -1659,13 +1672,15 @@ function OtherGamesTab() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [a, ch, sk, co, li] = await Promise.all([
+      const [st, a, ch, sk, co, li] = await Promise.all([
+        gameApi.getStories(),
         gameApi.getAuctions(),
         gameApi.getCharades(),
         gameApi.getSketches(),
         gameApi.getCommentary(),
         gameApi.getLineups(),
       ]);
+      setStories(st || []);
       setAuctions(a || []);
       setCharades(ch || []);
       setSketches(sk || []);
@@ -1693,12 +1708,50 @@ function OtherGamesTab() {
 
   const ALL_MODES_CARDS = [
     { id: 'six-categories', title: customTitles['six-categories'] || 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', route: '/game', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
+    { id: 'stories-game', title: customTitles['stories-game'] || 'حكاية وتحدي (القصص)', icon: '📖', route: '/stories', desc: `${stories.length || 42} قصة لاعب وقرآن وتاريخ وألغاز` },
     { id: 'auction', title: customTitles['auction'] || 'المزاد الكبير', icon: '🔨', route: '/auction', desc: `${auctions.length} تحدي مزاد بصور حقيقية` },
     { id: 'lineup', title: customTitles['lineup'] || 'تحدي تشكيلة', icon: '⚽', route: '/lineup', desc: `${lineupsCount || 70} تشكيلة تاريخية بصور حقيقية` },
     { id: 'sketch', title: customTitles['sketch'] || 'أهداف سكتش وصوت المعلق', icon: '✍️', route: '/sketch', desc: `${sketches.length} سكتش و ${commentaries.length} تعليق صوتي` },
     { id: 'charades', title: customTitles['charades'] || 'تمثيل شخصيات ولاعبين', icon: '🎭', route: '/charades', desc: `${charades.length} بطاقة تمثيل صامت` },
     { id: 'mafia', title: customTitles['mafia'] || 'لعبة مافيا الجماعية', icon: '🕵️', route: '/mafia', desc: 'توزيع الأدوار وإدارة الجولة الكاملة' },
   ];
+
+  const handleAddStory = async (e) => {
+    e.preventDefault();
+    if (!storyForm.title.trim() || !storyForm.answer.trim()) return;
+    setSaving(true);
+    const payload = {
+      id: `st-custom-${Date.now()}`,
+      category: 'custom-story',
+      categoryName: storyForm.categoryName.trim() || 'قصص متنوعة',
+      title: storyForm.title.trim(),
+      image: storyForm.image.trim() || FALLBACK_CATEGORY_IMAGE,
+      chapters: [
+        storyForm.ch1.trim() || 'بداية القصة...',
+        storyForm.ch2.trim() || 'منتصف القصة ومنعطفها...',
+        storyForm.ch3.trim() || 'اللحظة الحاسمة في القصة...',
+      ],
+      answer: storyForm.answer.trim(),
+      explanation: storyForm.explanation.trim() || '',
+    };
+    try {
+      const res = await fetch('/api/admin/other-games/stories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken || localStorage.getItem('adminToken')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('offline');
+    } catch {
+      const cur = JSON.parse(localStorage.getItem('admin_custom_stories') || '[]');
+      localStorage.setItem('admin_custom_stories', JSON.stringify([payload, ...cur]));
+    }
+    setStoryForm({ title: '', categoryName: 'قصص لاعبين', image: FALLBACK_CATEGORY_IMAGE, ch1: '', ch2: '', ch3: '', answer: '', explanation: '' });
+    setSaving(false);
+    await loadAll();
+  };
 
   const handleToggleVisible = async (modeId) => {
     const isHidden = hiddenModes.includes(modeId);
@@ -1884,6 +1937,7 @@ function OtherGamesTab() {
       {/* Sub-Tabs for Content Management inside Other Games */}
       <div className="flex flex-wrap gap-2 border-b border-surface-light pb-3">
         {[
+          { id: 'stories', label: `📖 لعبة القصص (${stories.length})` },
           { id: 'auctions', label: `🔨 المزاد الكبير (${auctions.length})` },
           { id: 'charades', label: `🎭 تمثيل وتحدي (${charades.length})` },
           { id: 'commentary', label: `✍️ سكتش ومعلق (${sketches.length + commentaries.length})` },
@@ -1900,6 +1954,53 @@ function OtherGamesTab() {
           </button>
         ))}
       </div>
+
+      {/* Sub-tab 0: Stories Game */}
+      {subTab === 'stories' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onSubmit={handleAddStory} className="bg-surface/80 p-5 rounded-2xl border border-surface-light space-y-3">
+            <h3 className="font-black text-white text-sm">➕ إضافة قصة جديدة للعبة القصص المنفصلة</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <InputField label="عنوان القصة *" value={storyForm.title} onChange={(v) => setStoryForm((p) => ({ ...p, title: v }))} placeholder="مثال: رحلة نجم من الهواة للقمة" required />
+              <SelectField
+                label="نوع القصة"
+                value={storyForm.categoryName}
+                onChange={(v) => setStoryForm((p) => ({ ...p, categoryName: v }))}
+                options={[
+                  { value: 'قصص لاعبين', label: '🏃‍♂️ قصص لاعبين' },
+                  { value: 'قصص من القرآن', label: '🕌 قصص من القرآن' },
+                  { value: 'قصص مباريات وأندية', label: '🏆 قصص مباريات وأندية' },
+                  { value: 'قصص أفلام ومسلسلات', label: '🎬 قصص أفلام ومسلسلات' },
+                  { value: 'قصص عربية وتاريخية', label: '🏛️ قصص عربية وتاريخية' },
+                  { value: 'ألغاز وحكايات ذكاء', label: '🕵️‍♂️ ألغاز وحكايات ذكاء' },
+                ]}
+              />
+            </div>
+            <InputField label="الفصل 1 (600 نقطة) *" value={storyForm.ch1} onChange={(v) => setStoryForm((p) => ({ ...p, ch1: v }))} placeholder="بداية القصة وتلميح أولي..." required />
+            <InputField label="الفصل 2 (400 نقطة) *" value={storyForm.ch2} onChange={(v) => setStoryForm((p) => ({ ...p, ch2: v }))} placeholder="تطورات القصة ونقطة التحول..." required />
+            <InputField label="الفصل 3 (200 نقطة) *" value={storyForm.ch3} onChange={(v) => setStoryForm((p) => ({ ...p, ch3: v }))} placeholder="الخاتمة والتلميح القوي..." required />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <InputField label="الإجابة المعتمدة *" value={storyForm.answer} onChange={(v) => setStoryForm((p) => ({ ...p, answer: v }))} placeholder="اسم اللاعب / القصة..." required />
+              <InputField label="رابط الصورة" value={storyForm.image} onChange={(v) => setStoryForm((p) => ({ ...p, image: v }))} dir="ltr" />
+            </div>
+            <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-accent text-primary font-black text-xs">
+              {saving ? 'جاري الحفظ...' : 'إضافة القصة للعبة'}
+            </button>
+          </form>
+
+          <div className="bg-surface/60 p-5 rounded-2xl border border-surface-light space-y-2 max-h-[420px] overflow-y-auto">
+            <h3 className="font-black text-white text-sm mb-2">القصص المتوفرة في اللعبة ({stories.length})</h3>
+            {stories.map((st) => (
+              <div key={st.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-dark border border-surface-light/60 text-xs">
+                <span className="text-white font-bold truncate">📖 {st.title} <span className="text-amber-300">({st.categoryName})</span></span>
+                {customStore.stories?.some((x) => x.id === st.id) && (
+                  <button onClick={() => handleDeleteCustom('stories', st.id)} className="text-danger hover:underline text-[11px]">حذف</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Sub-tab 1: Auctions */}
       {subTab === 'auctions' && (

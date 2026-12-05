@@ -21,7 +21,7 @@ const adminTokens = new Set();
 const customCategories = new Map();
 
 function loadOtherGamesFile() {
-  const empty = { auctions: [], charades: [], sketches: [], commentary: [] };
+  const empty = { auctions: [], charades: [], sketches: [], commentary: [], stories: [] };
   try {
     if (fs.existsSync(CUSTOM_OTHER_GAMES_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(CUSTOM_OTHER_GAMES_PATH, 'utf-8'));
@@ -30,6 +30,7 @@ function loadOtherGamesFile() {
         charades: Array.isArray(parsed?.charades) ? parsed.charades : [],
         sketches: Array.isArray(parsed?.sketches) ? parsed.sketches : [],
         commentary: Array.isArray(parsed?.commentary) ? parsed.commentary : [],
+        stories: Array.isArray(parsed?.stories) ? parsed.stories : [],
       };
     }
   } catch {}
@@ -456,7 +457,7 @@ router.post('/leaderboard/reset', requireAdmin, async (req, res) => {
 });
 
 // --- Other Game Modes Content Management ---
-const OTHER_GAME_TYPES = ['auctions', 'charades', 'sketches', 'commentary'];
+const OTHER_GAME_TYPES = ['auctions', 'charades', 'sketches', 'commentary', 'stories'];
 
 router.get('/other-games', requireAdmin, (req, res) => {
   res.json({ success: true, custom: loadOtherGamesFile() });

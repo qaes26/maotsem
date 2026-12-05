@@ -18,6 +18,7 @@ const MafiaPage = lazy(() => import('./pages/MafiaPage'));
 const AuctionPage = lazy(() => import('./pages/AuctionPage'));
 const SketchPage = lazy(() => import('./pages/SketchPage'));
 const CharadesPage = lazy(() => import('./pages/CharadesPage'));
+const StoriesPage = lazy(() => import('./pages/StoriesPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 // Protected Route wrapper (allows signed-in players or Admin preview)
@@ -122,6 +123,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <CharadesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/stories"
+              element={
+                <ProtectedRoute>
+                  <StoriesPage />
                 </ProtectedRoute>
               }
             />

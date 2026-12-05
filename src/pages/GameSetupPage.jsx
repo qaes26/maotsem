@@ -342,7 +342,7 @@ export default function GameSetupPage({ onStart }) {
         }
       }
       setAvailableCats(merged);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const [chosenCats, setChosenCats] = useState(
@@ -418,6 +418,7 @@ export default function GameSetupPage({ onStart }) {
       <div className="flex items-center gap-2 flex-wrap bg-white/[0.03] border border-white/10 rounded-2xl p-2.5">
         <span className="text-[11px] font-bold text-white/60 px-2">🎮 التنقل السريع بين الألعاب:</span>
         {[
+          { label: '📖 لعبة القصص (قصة لاعب وقرآن)', path: '/stories' },
           { label: '🔨 المزاد الكبير', path: '/auction' },
           { label: '⚽ تحدي تشكيلة (70+)', path: '/lineup' },
           { label: '✍️ أهداف سكتش والمعلق', path: '/sketch' },
@@ -452,22 +453,20 @@ export default function GameSetupPage({ onStart }) {
         <div className="flex items-center gap-2 bg-[var(--color-surface)] p-1.5 rounded-2xl border border-white/10">
           <button
             onClick={() => setStep(1)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              step === 1 ? 'gradient-accent text-[var(--color-primary)]' : 'text-white/60 hover:text-white'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${step === 1 ? 'gradient-accent text-[var(--color-primary)]' : 'text-white/60 hover:text-white'
+              }`}
           >
             1. الفئات الـ 6
           </button>
           <button
             onClick={() => chosenCats.length === 6 && setStep(2)}
             disabled={chosenCats.length < 6}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              step === 2
-                ? 'gradient-accent text-[var(--color-primary)]'
-                : chosenCats.length === 6
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${step === 2
+              ? 'gradient-accent text-[var(--color-primary)]'
+              : chosenCats.length === 6
                 ? 'text-white/60 hover:text-white'
                 : 'text-white/30 cursor-not-allowed'
-            }`}
+              }`}
           >
             2. خطوط النجاة والفرق
           </button>
@@ -481,11 +480,10 @@ export default function GameSetupPage({ onStart }) {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg shadow-md ${
-                    chosenCats.length === 6
-                      ? 'bg-[var(--color-success)] text-white ring-2 ring-[var(--color-success)]/40'
-                      : 'bg-[var(--color-accent)] text-[var(--color-primary)] ring-2 ring-[var(--color-accent)]/40'
-                  }`}
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg shadow-md ${chosenCats.length === 6
+                    ? 'bg-[var(--color-success)] text-white ring-2 ring-[var(--color-success)]/40'
+                    : 'bg-[var(--color-accent)] text-[var(--color-primary)] ring-2 ring-[var(--color-accent)]/40'
+                    }`}
                 >
                   {chosenCats.length}/6
                 </div>
@@ -594,18 +592,16 @@ export default function GameSetupPage({ onStart }) {
                   <button
                     key={sec.id}
                     onClick={() => setActiveSection(sec.id)}
-                    className={`px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 border ${
-                      isActive
-                        ? 'gradient-accent text-[var(--color-primary)] border-transparent shadow-lg shadow-amber-500/20'
-                        : 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border-white/10'
-                    }`}
+                    className={`px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 border ${isActive
+                      ? 'gradient-accent text-[var(--color-primary)] border-transparent shadow-lg shadow-amber-500/20'
+                      : 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border-white/10'
+                      }`}
                   >
                     <span>{sec.icon}</span>
                     <span>{sec.name}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                        isActive ? 'bg-black/20 text-black' : 'bg-white/10 text-white/50'
-                      }`}
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? 'bg-black/20 text-black' : 'bg-white/10 text-white/50'
+                        }`}
                     >
                       {count}
                     </span>
@@ -715,11 +711,10 @@ export default function GameSetupPage({ onStart }) {
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => handleToggleCategory(cat.id)}
-                    className={`relative p-4 rounded-3xl border-2 transition-all cursor-pointer flex flex-col justify-between h-44 overflow-hidden shadow-xl group ${
-                      isSelected
-                        ? 'border-[var(--color-accent)] ring-4 ring-[var(--color-accent)]/40 scale-[1.02]'
-                        : 'border-white/10 hover:border-white/30'
-                    }`}
+                    className={`relative p-4 rounded-3xl border-2 transition-all cursor-pointer flex flex-col justify-between h-44 overflow-hidden shadow-xl group ${isSelected
+                      ? 'border-[var(--color-accent)] ring-4 ring-[var(--color-accent)]/40 scale-[1.02]'
+                      : 'border-white/10 hover:border-white/30'
+                      }`}
                   >
                     <img
                       src={cat.image || FALLBACK_CATEGORY_IMAGE}
@@ -767,11 +762,10 @@ export default function GameSetupPage({ onStart }) {
             <button
               onClick={() => setStep(2)}
               disabled={chosenCats.length !== 6}
-              className={`px-8 py-3.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition-all shadow-xl ${
-                chosenCats.length === 6
-                  ? 'gradient-accent text-[var(--color-primary)] hover:scale-105 active:scale-95'
-                  : 'bg-white/10 text-white/30 cursor-not-allowed'
-              }`}
+              className={`px-8 py-3.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition-all shadow-xl ${chosenCats.length === 6
+                ? 'gradient-accent text-[var(--color-primary)] hover:scale-105 active:scale-95'
+                : 'bg-white/10 text-white/30 cursor-not-allowed'
+                }`}
             >
               <span>المتابعة إلى خطوط النجاة والفرق</span>
               <FaPlay className="text-xs" />
@@ -790,11 +784,10 @@ export default function GameSetupPage({ onStart }) {
                   setActiveMode('team');
                   setTeamBName('الفريق الثاني');
                 }}
-                className={`p-4 rounded-2xl border-2 text-center transition-all ${
-                  activeMode === 'team'
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-white'
-                    : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
-                }`}
+                className={`p-4 rounded-2xl border-2 text-center transition-all ${activeMode === 'team'
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-white'
+                  : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
+                  }`}
               >
                 <FaUsers className="text-2xl mx-auto mb-2 text-[var(--color-accent)]" />
                 <div className="font-bold text-sm">فريق ضد فريق (محلي)</div>
@@ -807,11 +800,10 @@ export default function GameSetupPage({ onStart }) {
                   setActiveMode('ai');
                   setTeamBName('روبوت هخلص عليك (AI)');
                 }}
-                className={`p-4 rounded-2xl border-2 text-center transition-all ${
-                  activeMode === 'ai'
-                    ? 'border-cyan-400 bg-cyan-400/10 text-white'
-                    : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
-                }`}
+                className={`p-4 rounded-2xl border-2 text-center transition-all ${activeMode === 'ai'
+                  ? 'border-cyan-400 bg-cyan-400/10 text-white'
+                  : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
+                  }`}
               >
                 <FaRobot className="text-2xl mx-auto mb-2 text-cyan-400" />
                 <div className="font-bold text-sm">ضد الذكاء الاصطناعي (AI)</div>
@@ -824,11 +816,10 @@ export default function GameSetupPage({ onStart }) {
                   setActiveMode('pvp');
                   setTeamBName('الخصم');
                 }}
-                className={`p-4 rounded-2xl border-2 text-center transition-all ${
-                  activeMode === 'pvp'
-                    ? 'border-emerald-400 bg-emerald-400/10 text-white'
-                    : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
-                }`}
+                className={`p-4 rounded-2xl border-2 text-center transition-all ${activeMode === 'pvp'
+                  ? 'border-emerald-400 bg-emerald-400/10 text-white'
+                  : 'border-white/10 bg-white/5 text-white/60 hover:text-white'
+                  }`}
               >
                 <FaUserFriends className="text-2xl mx-auto mb-2 text-emerald-400" />
                 <div className="font-bold text-sm">لاعب ضد لاعب (PvP)</div>
@@ -853,11 +844,10 @@ export default function GameSetupPage({ onStart }) {
                       key={lvl.id}
                       type="button"
                       onClick={() => setActiveDifficulty(lvl.id)}
-                      className={`p-3 rounded-xl border text-center transition-all ${
-                        activeDifficulty === lvl.id
-                          ? 'border-cyan-400 bg-cyan-400/20 text-white'
-                          : 'border-white/10 bg-white/5 text-white/50'
-                      }`}
+                      className={`p-3 rounded-xl border text-center transition-all ${activeDifficulty === lvl.id
+                        ? 'border-cyan-400 bg-cyan-400/20 text-white'
+                        : 'border-white/10 bg-white/5 text-white/50'
+                        }`}
                     >
                       <div className="text-xs font-bold">{lvl.label}</div>
                       <div className="text-[10px] text-white/40 mt-0.5">{lvl.desc}</div>

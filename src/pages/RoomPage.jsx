@@ -239,6 +239,7 @@ export default function RoomPage() {
 
   const ROOM_GAMES = [
     { route: '/game', name: 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
+    { route: '/stories', name: 'حكاية وتحدي (القصص)', icon: '📖', desc: 'قصة لاعب، قرآن، تاريخ، وألغاز' },
     { route: '/auction', name: 'المزاد الكبير', icon: '🔨', desc: 'مزايدة حية وتحدي الـ 45 ثانية' },
     { route: '/lineup', name: 'تحدي تشكيلة', icon: '⚽', desc: '70+ تشكيلة تاريخية بالصور' },
     { route: '/sketch', name: 'أهداف سكتش والمعلق', icon: '✍️', desc: 'مسار الكرة وصوت المعلقين' },

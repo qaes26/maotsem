@@ -16,6 +16,7 @@ import {
   FaGavel,
   FaPenNib,
   FaTheaterMasks,
+  FaBookOpen,
 } from 'react-icons/fa';
 import useAuthStore from '../stores/authStore';
 import useAdminStore from '../stores/adminStore';
@@ -109,6 +110,21 @@ export default function HomePage() {
       buttonText: 'text-black',
       route: '/lineup',
       mode: 'lineup',
+    },
+    {
+      id: 'stories-game',
+      title: customTitles['stories-game'] || 'حكاية وتحدي (القصص)',
+      subtitle: 'قصة لاعب • قصص من القرآن • تاريخ وألغاز',
+      description: 'لعبة قصص منفصلة من 3 فصول متدرجة (600 / 400 / 200 نقطة): احزر اللاعب من مسيرته، وقصص القرآن والبطولات والأفلام والألغاز!',
+      icon: FaBookOpen,
+      badge: 'لعبة قصص 📖',
+      gradient: 'from-amber-500/20 via-emerald-600/10 to-transparent',
+      borderColor: 'border-amber-400/50',
+      textColor: 'text-amber-300',
+      buttonBg: 'bg-amber-400 hover:bg-amber-300',
+      buttonText: 'text-black',
+      route: '/stories',
+      mode: 'stories',
     },
     {
       id: 'charades',

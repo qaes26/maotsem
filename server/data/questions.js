@@ -4,6 +4,7 @@
 import { generateMathQuestion, generateArabicRootQuestion } from './questionGenerator.js';
 import { getAll70Lineups } from './lineups70.js';
 import { getExtraQuestions36 } from './extraQuestions36.js';
+import { getStoriesGameData } from './storiesGameData.js';
 
 const IMG = {
   oldTrafford: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/2023_07_31_arne_mueseler_00060-Verbessert-RR_%2853106651455%29.jpg/960px-2023_07_31_arne_mueseler_00060-Verbessert-RR_%2853106651455%29.jpg',
@@ -1862,4 +1863,11 @@ export function getMafiaRoles() {
       instructions: 'في الليل: نام بسلام وأغمض عينيك. في النهار: راقب تصرفات الجميع، استمع لحججهم، وصوّت لإعدام المشبوهين!'
     }
   ];
+}
+
+// ==========================================
+// 17. لعبة القصص المنفصلة (قصة لاعب + قصص قرآن + تاريخ + ألغاز)
+// ==========================================
+export function getStoriesGame() {
+  return getStoriesGameData(IMG);
 }

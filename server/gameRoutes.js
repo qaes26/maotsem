@@ -7,6 +7,7 @@ import {
   getGoalSketches,
   getCommentaryClues,
   getCharadesCards,
+  getStoriesGame,
 } from './data/questions.js';
 import { generateFreshRound } from './data/questionGenerator.js';
 import { getStoredCustomQuestions, getStoredOtherGames } from './admin.js';
@@ -250,6 +251,17 @@ router.get('/charades', async (req, res) => {
     if (ch?.id) byId.set(ch.id, ch);
   }
   res.json({ success: true, cards: Array.from(byId.values()) });
+});
+
+// GET /api/game/stories - get standalone stories game (player stories, Quran stories, football, cinema, history, riddles)
+router.get('/stories', (req, res) => {
+  const customOther = getStoredOtherGames();
+  const base = getStoriesGame();
+  const byId = new Map();
+  for (const st of [...(customOther.stories || []), ...base]) {
+    if (st?.id) byId.set(st.id, st);
+  }
+  res.json({ success: true, stories: Array.from(byId.values()) });
 });
 
 // GET /api/game/leaderboard

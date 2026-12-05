@@ -14,6 +14,7 @@ import {
   FaPaintBrush,
   FaTheaterMasks,
   FaUserSecret,
+  FaBookOpen,
   FaChevronDown,
 } from 'react-icons/fa';
 import useAuthStore from '../../stores/authStore';
@@ -41,9 +42,10 @@ export default function Header() {
   const customTitles = theme?.customModeTitles || {};
 
   const navModes = [
-    { id: 'six-categories', name: customTitles['six-categories'] || 'لوحة الـ 6 فئات', path: '/game', icon: FaBrain, color: 'text-emerald-400', desc: '18 سؤالاً وخطوط نجاة' },
-    { id: 'auction', name: customTitles['auction'] || 'المزاد الكبير', path: '/auction', icon: FaGavel, color: 'text-orange-400', desc: 'مزايدة وتحدي 45 ثانية' },
-    { id: 'lineup', name: customTitles['lineup'] || 'تحدي تشكيلة', path: '/lineup', icon: FaFutbol, color: 'text-green-400', desc: '11 ضد 11 والنادي السابق' },
+    { id: 'six-categories', name: customTitles['six-categories'] || 'لوحة الفئات', path: '/game', icon: FaBrain, color: 'text-emerald-400', desc: '36 سؤالاً وخطوط نجاة' },
+    { id: 'stories-game', name: customTitles['stories-game'] || 'القصص', path: '/stories', icon: FaBookOpen, color: 'text-amber-300', desc: 'قصة لاعب وقصص قرآن وتاريخ' },
+    { id: 'auction', name: customTitles['auction'] || 'المزاد', path: '/auction', icon: FaGavel, color: 'text-orange-400', desc: 'مزايدة وتحدي 45 ثانية' },
+    { id: 'lineup', name: customTitles['lineup'] || 'تشكيلة', path: '/lineup', icon: FaFutbol, color: 'text-green-400', desc: '70+ تشكيلة والنادي السابق' },
     { id: 'sketch', name: customTitles['sketch'] || 'سكتش ومعلق', path: '/sketch', icon: FaPaintBrush, color: 'text-cyan-400', desc: 'أهداف مرسومة وتعليق صوتي' },
     { id: 'charades', name: customTitles['charades'] || 'تمثيل وتحدي', path: '/charades', icon: FaTheaterMasks, color: 'text-pink-400', desc: 'شخصيات بدون كلام' },
     { id: 'mafia', name: customTitles['mafia'] || 'لعبة مافيا', path: '/mafia', icon: FaUserSecret, color: 'text-purple-400', desc: 'أدوار سرية وتصويت' },

@@ -11,6 +11,7 @@ import {
   getCharadesCards as getLocalCharades,
   getLineupMatches as getLocalLineups,
   getMafiaRoles as getLocalMafiaRoles,
+  getStoriesGame as getLocalStories,
 } from '../../server/data/questions';
 
 export const gameApi = {
@@ -328,6 +329,23 @@ export const gameApi = {
   // 8. Mafia Roles
   getMafiaRoles() {
     return getLocalMafiaRoles();
+  },
+
+  // 8.5 Standalone Stories Game
+  async getStories() {
+    try {
+      const res = await fetch('/api/game/stories');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.stories && data.stories.length > 0) return data.stories;
+      }
+    } catch {}
+
+    let localCustom = [];
+    try {
+      localCustom = JSON.parse(localStorage.getItem('admin_custom_stories') || '[]');
+    } catch {}
+    return [...(Array.isArray(localCustom) ? localCustom : []), ...getLocalStories()];
   },
 
   // 9. Admin Category CRUD (Direct Supabase fallback for Netlify)
