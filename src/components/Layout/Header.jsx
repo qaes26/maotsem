@@ -43,7 +43,7 @@ export default function Header() {
 
   const navModes = [
     { id: 'six-categories', name: customTitles['six-categories'] || 'لوحة الفئات', path: '/game', icon: FaBrain, color: 'text-emerald-400', desc: '36 سؤالاً وخطوط نجاة' },
-    { id: 'stories-game', name: customTitles['stories-game'] || 'القصص', path: '/stories', icon: FaBookOpen, color: 'text-amber-300', desc: 'قصة لاعب وقصص قرآن وتاريخ' },
+    { id: 'stories-game', name: customTitles['stories-game'] || 'قصة لاعب', path: '/stories', icon: FaBookOpen, color: 'text-amber-300', desc: '100 لاعب × 4 تلميحات وقصص متنوعة' },
     { id: 'auction', name: customTitles['auction'] || 'المزاد', path: '/auction', icon: FaGavel, color: 'text-orange-400', desc: 'مزايدة وتحدي 45 ثانية' },
     { id: 'lineup', name: customTitles['lineup'] || 'تشكيلة', path: '/lineup', icon: FaFutbol, color: 'text-green-400', desc: '70+ تشكيلة والنادي السابق' },
     { id: 'sketch', name: customTitles['sketch'] || 'سكتش ومعلق', path: '/sketch', icon: FaPaintBrush, color: 'text-cyan-400', desc: 'أهداف مرسومة وتعليق صوتي' },
@@ -88,11 +88,10 @@ export default function Header() {
                 <Link
                   key={m.path}
                   to={m.path}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    isActive
-                      ? 'bg-[var(--color-accent)] text-[var(--color-primary)] shadow'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
-                  }`}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${isActive
+                    ? 'bg-[var(--color-accent)] text-[var(--color-primary)] shadow'
+                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                    }`}
                 >
                   <Icon className={`text-xs ${isActive ? 'text-[var(--color-primary)]' : m.color}`} />
                   <span>{m.name}</span>
@@ -102,11 +101,10 @@ export default function Header() {
           {canAccessGames && (
             <Link
               to="/room"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                location.pathname.startsWith('/room')
-                  ? 'bg-rose-500 text-white shadow'
-                  : 'text-rose-300/90 hover:text-white hover:bg-white/10'
-              }`}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${location.pathname.startsWith('/room')
+                ? 'bg-rose-500 text-white shadow'
+                : 'text-rose-300/90 hover:text-white hover:bg-white/10'
+                }`}
             >
               <FaDoorOpen className="text-xs" />
               <span>الغرف</span>

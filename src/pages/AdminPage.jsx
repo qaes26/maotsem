@@ -45,7 +45,7 @@ const FONTS = [
 
 const GAME_MODE_CONTROLS = [
   { id: 'six-categories', defaultTitle: 'لوحة الـ 6 فئات', icon: '🧠' },
-  { id: 'stories-game', defaultTitle: 'حكاية وتحدي (القصص)', icon: '📖' },
+  { id: 'stories-game', defaultTitle: 'قصة لاعب والقصص (100+ لاعب)', icon: '📖' },
   { id: 'auction', defaultTitle: 'المزاد الكبير', icon: '🔨' },
   { id: 'sketch', defaultTitle: 'أهداف سكتش وصوت المعلق', icon: '✍️' },
   { id: 'lineup', defaultTitle: 'تحدي "تشكيلة"', icon: '⚽' },
@@ -1637,6 +1637,7 @@ function OtherGamesTab() {
     ch1: '',
     ch2: '',
     ch3: '',
+    ch4: '',
     answer: '',
     explanation: '',
   });
@@ -1708,7 +1709,7 @@ function OtherGamesTab() {
 
   const ALL_MODES_CARDS = [
     { id: 'six-categories', title: customTitles['six-categories'] || 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', route: '/game', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
-    { id: 'stories-game', title: customTitles['stories-game'] || 'حكاية وتحدي (القصص)', icon: '📖', route: '/stories', desc: `${stories.length || 42} قصة لاعب وقرآن وتاريخ وألغاز` },
+    { id: 'stories-game', title: customTitles['stories-game'] || 'قصة لاعب والقصص (100+ لاعب)', icon: '📖', route: '/stories', desc: `${stories.length || 132} قصة (100 لاعب × 4 تلميحات + قرآن وتاريخ)` },
     { id: 'auction', title: customTitles['auction'] || 'المزاد الكبير', icon: '🔨', route: '/auction', desc: `${auctions.length} تحدي مزاد بصور حقيقية` },
     { id: 'lineup', title: customTitles['lineup'] || 'تحدي تشكيلة', icon: '⚽', route: '/lineup', desc: `${lineupsCount || 70} تشكيلة تاريخية بصور حقيقية` },
     { id: 'sketch', title: customTitles['sketch'] || 'أهداف سكتش وصوت المعلق', icon: '✍️', route: '/sketch', desc: `${sketches.length} سكتش و ${commentaries.length} تعليق صوتي` },
@@ -1720,16 +1721,25 @@ function OtherGamesTab() {
     e.preventDefault();
     if (!storyForm.title.trim() || !storyForm.answer.trim()) return;
     setSaving(true);
+    const catMap = {
+      'قصص لاعبين': 'player-story',
+      'قصص من القرآن': 'quran-story',
+      'قصص مباريات وأندية': 'football-moments',
+      'قصص أفلام ومسلسلات': 'cinema-story',
+      'قصص عربية وتاريخية': 'history-story',
+      'ألغاز وحكايات ذكاء': 'mystery-story',
+    };
     const payload = {
       id: `st-custom-${Date.now()}`,
-      category: 'custom-story',
-      categoryName: storyForm.categoryName.trim() || 'قصص متنوعة',
+      category: catMap[storyForm.categoryName] || 'custom-story',
+      categoryName: storyForm.categoryName.trim() || 'قصص لاعبين',
       title: storyForm.title.trim(),
       image: storyForm.image.trim() || FALLBACK_CATEGORY_IMAGE,
       chapters: [
-        storyForm.ch1.trim() || 'بداية القصة...',
-        storyForm.ch2.trim() || 'منتصف القصة ومنعطفها...',
-        storyForm.ch3.trim() || 'اللحظة الحاسمة في القصة...',
+        storyForm.ch1.trim() || 'أين لعب / بداية القصة...',
+        storyForm.ch2.trim() || 'تصريح شهير أو محطة مهمة...',
+        storyForm.ch3.trim() || 'ألقاب وإنجازات وأرقام...',
+        storyForm.ch4.trim() || 'التلميح الحاسم قبل الكشف...',
       ],
       answer: storyForm.answer.trim(),
       explanation: storyForm.explanation.trim() || '',
@@ -1748,7 +1758,7 @@ function OtherGamesTab() {
       const cur = JSON.parse(localStorage.getItem('admin_custom_stories') || '[]');
       localStorage.setItem('admin_custom_stories', JSON.stringify([payload, ...cur]));
     }
-    setStoryForm({ title: '', categoryName: 'قصص لاعبين', image: FALLBACK_CATEGORY_IMAGE, ch1: '', ch2: '', ch3: '', answer: '', explanation: '' });
+    setStoryForm({ title: '', categoryName: 'قصص لاعبين', image: FALLBACK_CATEGORY_IMAGE, ch1: '', ch2: '', ch3: '', ch4: '', answer: '', explanation: '' });
     setSaving(false);
     await loadAll();
   };
@@ -1976,9 +1986,10 @@ function OtherGamesTab() {
                 ]}
               />
             </div>
-            <InputField label="الفصل 1 (600 نقطة) *" value={storyForm.ch1} onChange={(v) => setStoryForm((p) => ({ ...p, ch1: v }))} placeholder="بداية القصة وتلميح أولي..." required />
-            <InputField label="الفصل 2 (400 نقطة) *" value={storyForm.ch2} onChange={(v) => setStoryForm((p) => ({ ...p, ch2: v }))} placeholder="تطورات القصة ونقطة التحول..." required />
-            <InputField label="الفصل 3 (200 نقطة) *" value={storyForm.ch3} onChange={(v) => setStoryForm((p) => ({ ...p, ch3: v }))} placeholder="الخاتمة والتلميح القوي..." required />
+            <InputField label="التلميح 1 — أين لعب / البداية (800 نقطة) *" value={storyForm.ch1} onChange={(v) => setStoryForm((p) => ({ ...p, ch1: v }))} placeholder="الأندية والمسيرة أو بداية القصة..." required />
+            <InputField label="التلميح 2 — تصريح شهير / منعطف (600 نقطة) *" value={storyForm.ch2} onChange={(v) => setStoryForm((p) => ({ ...p, ch2: v }))} placeholder="تصريح شهير له أو حكاية لافتة..." required />
+            <InputField label="التلميح 3 — أرقام وإنجازات (400 نقطة) *" value={storyForm.ch3} onChange={(v) => setStoryForm((p) => ({ ...p, ch3: v }))} placeholder="بطولاته وأرقامه القياسية..." required />
+            <InputField label="التلميح 4 — التلميح الحاسم (200 نقطة) *" value={storyForm.ch4} onChange={(v) => setStoryForm((p) => ({ ...p, ch4: v }))} placeholder="اللقب أو الرقم أو العلامة الفارقة..." required />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <InputField label="الإجابة المعتمدة *" value={storyForm.answer} onChange={(v) => setStoryForm((p) => ({ ...p, answer: v }))} placeholder="اسم اللاعب / القصة..." required />
               <InputField label="رابط الصورة" value={storyForm.image} onChange={(v) => setStoryForm((p) => ({ ...p, image: v }))} dir="ltr" />

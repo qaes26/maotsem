@@ -14,23 +14,38 @@ import {
   FaUnlockAlt,
   FaRedo,
   FaLayerGroup,
+  FaQuestionCircle,
+  FaLightbulb,
 } from 'react-icons/fa';
 import gameApi from '../services/gameApi';
 import sound from '../utils/soundEffects';
 import { FALLBACK_CATEGORY_IMAGE } from './GameSetupPage';
 
-const CHAPTER_POINTS = [600, 400, 200];
+const POINTS_4_HINTS = [800, 600, 400, 200];
+const POINTS_3_HINTS = [600, 400, 200];
+
+const DEFAULT_HINT_LABELS_4 = [
+  'أين لعب؟ (المحطات والأندية)',
+  'تصريح شهير أو قصة لافتة',
+  'ألقاب وإنجازات وأرقام',
+  'التلميح الحاسم (من أنا؟)',
+];
+
+function getPointScale(story) {
+  const len = story?.chapters?.length || 4;
+  return len >= 4 ? POINTS_4_HINTS : POINTS_3_HINTS;
+}
 
 export default function StoriesPage() {
   const navigate = useNavigate();
 
   const [stories, setStories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('الكل');
+  const [selectedCategory, setSelectedCategory] = useState('قصص لاعبين');
   const [searchQuery, setSearchQuery] = useState('');
   const [showCatalog, setShowCatalog] = useState(true);
 
   const [activeStory, setActiveStory] = useState(null);
-  const [unlockedChapters, setUnlockedChapters] = useState(1); // 1 -> 600, 2 -> 400, 3 -> 200
+  const [unlockedChapters, setUnlockedChapters] = useState(1); // 1 -> 800, 2 -> 600, 3 -> 400, 4 -> 200
   const [revealedAtLevel, setRevealedAtLevel] = useState(null);
   const [isAnswerRevealed, setIsAnswerRevealed] = useState(false);
   const [playedIds, setPlayedIds] = useState(new Set());
@@ -57,7 +72,14 @@ export default function StoriesPage() {
         const merged = Array.from(byId.values());
         if (merged.length > 0) {
           setStories(merged);
-          setActiveStory(merged[0]);
+          const firstPlayer = merged.find((s) => s.categoryName === 'قصص لاعبين');
+          if (firstPlayer) {
+            setSelectedCategory('قصص لاعبين');
+            setActiveStory(firstPlayer);
+          } else {
+            setSelectedCategory('الكل');
+            setActiveStory(merged[0]);
+          }
         }
       })
       .catch(() => {});
@@ -65,7 +87,10 @@ export default function StoriesPage() {
 
   const categories = useMemo(() => {
     const names = Array.from(new Set(stories.map((s) => s.categoryName).filter(Boolean)));
-    return ['الكل', ...names];
+    const ordered = names.includes('قصص لاعبين')
+      ? ['قصص لاعبين', ...names.filter((n) => n !== 'قصص لاعبين')]
+      : names;
+    return [...ordered, 'الكل'];
   }, [stories]);
 
   const filteredStories = useMemo(() => {
@@ -74,11 +99,16 @@ export default function StoriesPage() {
       const catOk = selectedCategory === 'الكل' || s.categoryName === selectedCategory;
       if (!catOk) return false;
       if (!q) return true;
-      return `${s.title || ''} ${s.categoryName || ''} ${(s.chapters || []).join(' ')}`
+      return `${s.title || ''} ${s.answer || ''} ${s.playerNumber || ''} ${s.categoryName || ''} ${(s.chapters || []).join(' ')}`
         .toLowerCase()
         .includes(q);
     });
   }, [stories, selectedCategory, searchQuery]);
+
+  const playerCount = useMemo(
+    () => stories.filter((s) => s.category === 'player-story' || s.categoryName === 'قصص لاعبين').length,
+    [stories]
+  );
 
   const selectStory = (story) => {
     if (!story) return;
@@ -88,33 +118,47 @@ export default function StoriesPage() {
     setIsAnswerRevealed(false);
   };
 
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
+    setShowCatalog(true);
+    const matching = stories.filter((s) => cat === 'الكل' || s.categoryName === cat);
+    if (matching.length > 0 && activeStory && cat !== 'الكل' && activeStory.categoryName !== cat) {
+      const nextUnplayed = matching.find((s) => !playedIds.has(s.id));
+      selectStory(nextUnplayed || matching[0]);
+    }
+  };
+
+  const activePool = filteredStories.length > 0 ? filteredStories : stories;
+
   const handlePickRandom = () => {
-    const pool = filteredStories.length > 0 ? filteredStories : stories;
-    if (pool.length === 0) return;
-    const unplayed = pool.filter((s) => !playedIds.has(s.id) && s.id !== activeStory?.id);
-    const list = unplayed.length > 0 ? unplayed : pool.filter((s) => s.id !== activeStory?.id);
-    const chosen = (list.length > 0 ? list : pool)[Math.floor(Math.random() * (list.length > 0 ? list.length : pool.length))];
+    if (activePool.length === 0) return;
+    const unplayed = activePool.filter((s) => !playedIds.has(s.id) && s.id !== activeStory?.id);
+    const list = unplayed.length > 0 ? unplayed : activePool.filter((s) => s.id !== activeStory?.id);
+    const poolToUse = list.length > 0 ? list : activePool;
+    const chosen = poolToUse[Math.floor(Math.random() * poolToUse.length)];
     selectStory(chosen);
   };
 
   const handleStep = (delta) => {
-    if (!activeStory || stories.length === 0) return;
-    const idx = stories.findIndex((s) => s.id === activeStory.id);
-    const nextIdx = (idx + delta + stories.length) % stories.length;
-    selectStory(stories[nextIdx]);
+    if (!activeStory || activePool.length === 0) return;
+    const idx = activePool.findIndex((s) => s.id === activeStory.id);
+    const safeIdx = idx === -1 ? 0 : idx;
+    const nextIdx = (safeIdx + delta + activePool.length) % activePool.length;
+    selectStory(activePool[nextIdx]);
   };
 
-  const handleUnlockNextChapter = () => {
+  const handleUnlockNextHint = () => {
     if (!activeStory || isAnswerRevealed) return;
-    const maxLen = activeStory.chapters?.length || 3;
+    const maxLen = activeStory.chapters?.length || 4;
     if (unlockedChapters < maxLen) {
       sound.playWhistle();
       setUnlockedChapters((c) => c + 1);
     }
   };
 
+  const pointScale = getPointScale(activeStory);
   const activeLevel = revealedAtLevel ?? unlockedChapters;
-  const currentPoints = CHAPTER_POINTS[Math.min(activeLevel - 1, CHAPTER_POINTS.length - 1)] || 200;
+  const currentPoints = pointScale[Math.min(activeLevel - 1, pointScale.length - 1)] || 200;
 
   const handleAwardTeam = (winner) => {
     if (!activeStory) return;
@@ -128,16 +172,13 @@ export default function StoriesPage() {
       sound.playWrong();
     }
 
-    setPlayedIds((prev) => {
-      const next = new Set(prev);
-      next.add(activeStory.id);
-      return next;
-    });
+    const nextPlayed = new Set(playedIds);
+    nextPlayed.add(activeStory.id);
+    setPlayedIds(nextPlayed);
     setCurrentTurn((t) => (t === 'teamA' ? 'teamB' : 'teamA'));
 
-    // Auto advance cleanly to next unplayed or next story
-    const idx = stories.findIndex((s) => s.id === activeStory.id);
-    const nextStory = stories[(idx + 1) % (stories.length || 1)];
+    const idx = activePool.findIndex((s) => s.id === activeStory.id);
+    const nextStory = activePool[(idx + 1) % (activePool.length || 1)];
     if (nextStory) selectStory(nextStory);
   };
 
@@ -145,7 +186,7 @@ export default function StoriesPage() {
     setScores({ teamA: 0, teamB: 0 });
     setPlayedIds(new Set());
     setCurrentTurn('teamA');
-    if (stories.length > 0) selectStory(stories[0]);
+    if (activePool.length > 0) selectStory(activePool[0]);
   };
 
   if (!activeStory) {
@@ -156,7 +197,10 @@ export default function StoriesPage() {
     );
   }
 
-  const currentIdx = Math.max(0, stories.findIndex((s) => s.id === activeStory.id));
+  const currentIdx = Math.max(0, activePool.findIndex((s) => s.id === activeStory.id));
+  const totalHints = activeStory.chapters?.length || 4;
+  const isPlayerCategory =
+    activeStory.category === 'player-story' || activeStory.categoryName === 'قصص لاعبين';
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
@@ -168,13 +212,13 @@ export default function StoriesPage() {
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-black text-white">حكاية وتحدي (لعبة القصص)</h1>
+              <h1 className="text-2xl font-black text-white">قصة لاعب والقصص (4 تلميحات)</h1>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                📖 {stories.length} قصة متنوعة • 600 / 400 / 200
+                ⚽ {playerCount} لاعب + {stories.length - playerCount} قصة • 800 / 600 / 400 / 200
               </span>
             </div>
             <p className="text-xs text-white/55">
-              قصص لاعبين، قصص من القرآن، بطولات، سينما، تاريخ، وألغاز — خمّن القصة من الفصل الأول لتكسب 600 نقطة!
+              لكل لاعب 4 تلميحات (أين لعب، تصريح شهير أو قصة، ألقاب وأرقام، التلميح الحاسم) — كلما كشفت الإجابة أبكر كسبت نقاطاً أعلى!
             </p>
           </div>
         </div>
@@ -185,7 +229,7 @@ export default function StoriesPage() {
             className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black text-xs font-black flex items-center gap-1.5 transition-all border border-amber-500/40"
           >
             <FaRandom />
-            <span>قصة عشوائية</span>
+            <span>{selectedCategory === 'قصص لاعبين' ? 'لاعب عشوائي' : 'قصة عشوائية'}</span>
           </button>
           <button
             onClick={handleResetGame}
@@ -249,7 +293,7 @@ export default function StoriesPage() {
         </div>
       </div>
 
-      {/* Category Filter + Story Catalog Browser */}
+      {/* Category Filter + Catalog Browser */}
       <div className="glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative flex-1">
@@ -258,7 +302,7 @@ export default function StoriesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث في القصص (صلاح، الكهف، إسطنبول، تايتانيك، لغز...) "
+              placeholder="ابحث برقم اللاعب (#25) أو النادي أو التلميح أو نوع القصة..."
               className="w-full pr-10 pl-4 py-2.5 rounded-2xl bg-black/30 border border-white/15 text-xs sm:text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400"
             />
           </div>
@@ -270,8 +314,8 @@ export default function StoriesPage() {
             <FaLayerGroup />
             <span>
               {showCatalog
-                ? `إخفاء قائمة القصص (${filteredStories.length})`
-                : `استعراض القصص (${filteredStories.length} قصة)`}
+                ? `إخفاء القائمة (${filteredStories.length})`
+                : `استعراض القائمة (${filteredStories.length})`}
             </span>
           </button>
         </div>
@@ -283,10 +327,7 @@ export default function StoriesPage() {
             return (
               <button
                 key={cat}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  setShowCatalog(true);
-                }}
+                onClick={() => handleCategoryChange(cat)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border flex items-center gap-1.5 ${
                   active
                     ? 'bg-amber-500 text-black border-amber-400 shadow-md'
@@ -307,10 +348,11 @@ export default function StoriesPage() {
         </div>
 
         {showCatalog && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[260px] overflow-y-auto pl-1 pt-1">
-            {filteredStories.map((st) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-[290px] overflow-y-auto pl-1 pt-1">
+            {filteredStories.map((st, mapIdx) => {
               const isSelected = activeStory.id === st.id;
               const isDone = playedIds.has(st.id);
+              const badgeLabel = st.playerNumber ? `#${st.playerNumber}` : `#${mapIdx + 1}`;
               return (
                 <button
                   key={st.id}
@@ -319,7 +361,7 @@ export default function StoriesPage() {
                     isSelected
                       ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-lg'
                       : isDone
-                        ? 'border-emerald-500/35 opacity-65'
+                        ? 'border-emerald-500/35 opacity-70'
                         : 'border-white/10 hover:border-amber-400/50'
                   }`}
                 >
@@ -334,7 +376,10 @@ export default function StoriesPage() {
                       }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent" />
+                    <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-amber-500/90 text-black text-[10px] font-black font-mono">
+                      {badgeLabel}
+                    </span>
                     <span className="absolute bottom-1.5 right-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-300">
                       {st.categoryName}
                     </span>
@@ -344,8 +389,13 @@ export default function StoriesPage() {
                       </span>
                     )}
                   </div>
-                  <div className="p-2.5">
+                  <div className="p-2.5 space-y-0.5">
                     <div className="font-black text-xs text-white line-clamp-1">{st.title}</div>
+                    {isDone && (
+                      <div className="text-[10px] font-bold text-emerald-300 line-clamp-1">
+                        ✓ {st.answer}
+                      </div>
+                    )}
                   </div>
                 </button>
               );
@@ -354,18 +404,20 @@ export default function StoriesPage() {
         )}
       </div>
 
-      {/* Active Story Card (3 Progressive Chapters) */}
+      {/* Active Story Card (4 Progressive Hints) */}
       <div className="glass-card rounded-3xl overflow-hidden border-2 border-amber-500/35 shadow-2xl">
         {/* Hero Image Header */}
         <div className="relative h-48 sm:h-56 w-full">
           <img
-            src={activeStory.image || FALLBACK_CATEGORY_IMAGE}
+            src={(isAnswerRevealed && activeStory.revealImage) || activeStory.image || FALLBACK_CATEGORY_IMAGE}
             alt={activeStory.title}
             onError={(e) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = FALLBACK_CATEGORY_IMAGE;
             }}
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover transition-all duration-500 ${
+              isPlayerCategory && !isAnswerRevealed ? 'brightness-75' : ''
+            }`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/20" />
 
@@ -373,23 +425,23 @@ export default function StoriesPage() {
             <button
               onClick={() => handleStep(-1)}
               className="p-2 rounded-xl bg-black/65 hover:bg-amber-500 text-white hover:text-black border border-white/15 transition-all"
-              title="القصة السابقة"
+              title="السابق"
             >
               <FaChevronRight />
             </button>
             <span className="px-3 py-1 rounded-xl bg-black/70 text-xs font-mono font-bold text-amber-300 border border-white/15">
-              {currentIdx + 1} / {stories.length}
+              {currentIdx + 1} / {activePool.length}
             </span>
             <button
               onClick={() => handleStep(1)}
               className="p-2 rounded-xl bg-black/65 hover:bg-amber-500 text-white hover:text-black border border-white/15 transition-all"
-              title="القصة التالية"
+              title="التالي"
             >
               <FaChevronLeft />
             </button>
           </div>
 
-          <div className="absolute top-3 right-3 flex items-center gap-2">
+          <div className="absolute top-3 right-3 flex items-center gap-2 flex-wrap">
             <span className="px-3 py-1 rounded-full bg-amber-500 text-black text-xs font-black shadow">
               {activeStory.categoryName}
             </span>
@@ -398,17 +450,53 @@ export default function StoriesPage() {
             </span>
           </div>
 
-          <div className="absolute bottom-4 right-4 left-4">
-            <h2 className="text-xl sm:text-3xl font-black text-white drop-shadow">{activeStory.title}</h2>
+          <div className="absolute bottom-4 right-4 left-4 flex items-end justify-between gap-3">
+            <div>
+              {isPlayerCategory && !isAnswerRevealed && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold mb-1.5">
+                  <FaQuestionCircle />
+                  <span>من هو هذا اللاعب؟ افتح التلميحات الأربعة بالتدريج</span>
+                </div>
+              )}
+              <h2 className="text-xl sm:text-3xl font-black text-white drop-shadow">{activeStory.title}</h2>
+            </div>
           </div>
         </div>
 
-        {/* Chapters Body */}
-        <div className="p-6 sm:p-8 space-y-5">
+        {/* Hints Progress Strip */}
+        <div className="px-6 pt-5 pb-1">
+          <div className="grid grid-cols-4 gap-2">
+            {pointScale.map((pts, idx) => {
+              const unlocked = idx < unlockedChapters;
+              const isCurrentTier = idx + 1 === activeLevel;
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-xl px-2 py-2 text-center border transition-all ${
+                    isCurrentTier
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow'
+                      : unlocked
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : 'bg-white/[0.03] border-white/10 text-white/40'
+                  }`}
+                >
+                  <div className="text-[10px] font-bold">تلميح {idx + 1}</div>
+                  <div className="text-xs sm:text-sm font-black font-mono">{pts} نقطة</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4 Progressive Hints Body */}
+        <div className="p-6 sm:p-8 pt-4 space-y-5">
           <div className="space-y-3">
-            {(activeStory.chapters || []).map((chapterText, idx) => {
+            {(activeStory.chapters || []).map((hintText, idx) => {
               const isUnlocked = idx < unlockedChapters;
-              const pts = CHAPTER_POINTS[idx] || 200;
+              const pts = pointScale[idx] || 200;
+              const hintLabel =
+                activeStory.hintLabels?.[idx] ||
+                (isPlayerCategory ? DEFAULT_HINT_LABELS_4[idx] : `التلميح ${idx + 1}`);
 
               return (
                 <div
@@ -416,12 +504,15 @@ export default function StoriesPage() {
                   className={`p-4 rounded-2xl border-2 transition-all ${
                     isUnlocked
                       ? 'bg-white/5 border-amber-400/40 shadow-md'
-                      : 'bg-white/[0.02] border-dashed border-white/10 opacity-50'
+                      : 'bg-white/[0.02] border-dashed border-white/10 opacity-55'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-black text-amber-300">
-                      📖 الفصل {idx + 1} ({pts} نقطة إذا عُرفت الآن)
+                  <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                    <span className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                      <FaLightbulb className={isUnlocked ? 'text-amber-400' : 'text-white/30'} />
+                      <span>
+                        التلميح {idx + 1} — {hintLabel} ({pts} نقطة)
+                      </span>
                     </span>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
@@ -432,9 +523,11 @@ export default function StoriesPage() {
                     </span>
                   </div>
                   {isUnlocked ? (
-                    <p className="text-sm sm:text-base font-bold text-white leading-relaxed">{chapterText}</p>
+                    <p className="text-sm sm:text-base font-bold text-white leading-relaxed">{hintText}</p>
                   ) : (
-                    <p className="text-xs text-white/40">اضغط «كشف الفصل التالي» إذا احتجتم تلميحاً إضافياً</p>
+                    <p className="text-xs text-white/40">
+                      اضغط «كشف التلميح التالي» إذا احتجتم معلومة إضافية ({pts} نقطة)
+                    </p>
                   )}
                 </div>
               );
@@ -443,13 +536,16 @@ export default function StoriesPage() {
 
           {/* Controls */}
           <div className="flex items-center justify-center gap-3 flex-wrap pt-2">
-            {!isAnswerRevealed && unlockedChapters < (activeStory.chapters?.length || 3) && (
+            {!isAnswerRevealed && unlockedChapters < totalHints && (
               <button
-                onClick={handleUnlockNextChapter}
+                onClick={handleUnlockNextHint}
                 className="px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-amber-300 border border-amber-400/40 font-black text-sm flex items-center gap-2 transition-all"
               >
                 <FaUnlockAlt />
-                <span>كشف الفصل التالي (تنزل الجائزة إلى {CHAPTER_POINTS[unlockedChapters] || 200})</span>
+                <span>
+                  كشف التلميح التالي ({unlockedChapters + 1}/{totalHints} — تصبح الجائزة{' '}
+                  {pointScale[unlockedChapters] || 200})
+                </span>
               </button>
             )}
 
@@ -458,13 +554,15 @@ export default function StoriesPage() {
                 onClick={() => {
                   setRevealedAtLevel(unlockedChapters);
                   setIsAnswerRevealed(true);
-                  setUnlockedChapters(activeStory.chapters?.length || 3);
+                  setUnlockedChapters(totalHints);
                   sound.playWhistle();
                 }}
                 className="px-8 py-3.5 rounded-2xl font-black text-sm sm:text-base bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 shadow-xl flex items-center gap-2 hover:brightness-110 transition-all"
               >
                 <FaEye />
-                <span>كشف الإجابة الصحيحة المعتمدة 👁️</span>
+                <span>
+                  {isPlayerCategory ? 'كشف هوية اللاعب والإجابة المعتمدة 👁️' : 'كشف الإجابة الصحيحة المعتمدة 👁️'}
+                </span>
               </button>
             )}
           </div>
@@ -478,10 +576,20 @@ export default function StoriesPage() {
                 className="space-y-4 pt-4 border-t border-white/10"
               >
                 <div className="p-6 rounded-3xl bg-emerald-500/20 border-2 border-emerald-400/60 text-center space-y-2">
+                  {activeStory.revealImage && (
+                    <img
+                      src={activeStory.revealImage}
+                      alt={activeStory.answer}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-24 h-24 rounded-2xl object-cover mx-auto border-2 border-emerald-400/70 shadow-lg mb-2"
+                    />
+                  )}
                   <span className="text-xs font-bold text-emerald-300 block">الإجابة الصحيحة المعتمدة ✓</span>
                   <div className="text-2xl sm:text-3xl font-black text-white">{activeStory.answer}</div>
                   {activeStory.explanation && (
-                    <p className="text-xs text-white/80 pt-1">{activeStory.explanation}</p>
+                    <p className="text-xs sm:text-sm text-white/80 pt-1">{activeStory.explanation}</p>
                   )}
                 </div>
 
@@ -505,7 +613,7 @@ export default function StoriesPage() {
                     className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/15 text-white/70 hover:text-white border border-white/15 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all"
                   >
                     <FaTimes />
-                    <span>لم يعرفها أحد (القصة التالية)</span>
+                    <span>لم يعرفها أحد ({isPlayerCategory ? 'اللاعب التالي' : 'القصة التالية'})</span>
                   </button>
                 </div>
               </motion.div>

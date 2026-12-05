@@ -418,7 +418,7 @@ export default function GameSetupPage({ onStart }) {
       <div className="flex items-center gap-2 flex-wrap bg-white/[0.03] border border-white/10 rounded-2xl p-2.5">
         <span className="text-[11px] font-bold text-white/60 px-2">🎮 التنقل السريع بين الألعاب:</span>
         {[
-          { label: '📖 لعبة القصص (قصة لاعب وقرآن)', path: '/stories' },
+          { label: '📖 قصة لاعب (100 لاعب × 4 تلميحات)', path: '/stories' },
           { label: '🔨 المزاد الكبير', path: '/auction' },
           { label: '⚽ تحدي تشكيلة (70+)', path: '/lineup' },
           { label: '✍️ أهداف سكتش والمعلق', path: '/sketch' },
@@ -644,11 +644,10 @@ export default function GameSetupPage({ onStart }) {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleToggleCategory(cat.id)}
-                        className={`relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between h-32 overflow-hidden shadow-xl group ${
-                          isSelected
-                            ? 'border-[var(--color-accent)] ring-4 ring-[var(--color-accent)]/40'
-                            : 'border-amber-400/35 hover:border-amber-300'
-                        }`}
+                        className={`relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between h-32 overflow-hidden shadow-xl group ${isSelected
+                          ? 'border-[var(--color-accent)] ring-4 ring-[var(--color-accent)]/40'
+                          : 'border-amber-400/35 hover:border-amber-300'
+                          }`}
                       >
                         <img
                           src={cat.image || FALLBACK_CATEGORY_IMAGE}
@@ -694,6 +693,7 @@ export default function GameSetupPage({ onStart }) {
           {/* Filtered Categories Grid with Verified Real Images */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {availableCats
+              .filter((cat) => activeSection === 'all' || cat.sectionId === activeSection)
               .filter((cat) =>
                 activeSection === 'stories'
                   ? false

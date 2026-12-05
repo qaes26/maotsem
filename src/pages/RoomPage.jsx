@@ -239,7 +239,7 @@ export default function RoomPage() {
 
   const ROOM_GAMES = [
     { route: '/game', name: 'لوحة الـ 6 فئات (36 سؤالاً)', icon: '🧠', desc: '18 سؤالاً لكل فريق + فقرة القصص' },
-    { route: '/stories', name: 'حكاية وتحدي (القصص)', icon: '📖', desc: 'قصة لاعب، قرآن، تاريخ، وألغاز' },
+    { route: '/stories', name: 'قصة لاعب والقصص (100 لاعب)', icon: '📖', desc: '100 لاعب × 4 تلميحات + قرآن وتاريخ' },
     { route: '/auction', name: 'المزاد الكبير', icon: '🔨', desc: 'مزايدة حية وتحدي الـ 45 ثانية' },
     { route: '/lineup', name: 'تحدي تشكيلة', icon: '⚽', desc: '70+ تشكيلة تاريخية بالصور' },
     { route: '/sketch', name: 'أهداف سكتش والمعلق', icon: '✍️', desc: 'مسار الكرة وصوت المعلقين' },
@@ -483,11 +483,10 @@ export default function RoomPage() {
                       key={g.route}
                       type="button"
                       onClick={() => setSelectedGameRoute(g.route)}
-                      className={`p-3 rounded-2xl border-2 text-right transition-all ${
-                        isChosen
-                          ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/15 shadow-lg'
-                          : 'border-white/10 bg-white/5 hover:border-white/30'
-                      }`}
+                      className={`p-3 rounded-2xl border-2 text-right transition-all ${isChosen
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/15 shadow-lg'
+                        : 'border-white/10 bg-white/5 hover:border-white/30'
+                        }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-lg">{g.icon}</span>
